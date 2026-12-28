@@ -97,12 +97,57 @@ public class Design3111Test {
         try(ActivityController<ArchiveActivity> c=start()){
             ArchiveActivity a=c.get();ui.click(a,"Settings");ui.click(a,"Help");
             AlertDialog d=ShadowAlertDialog.getLatestAlertDialog();
-            assertEquals(5,d.getListView().getAdapter().getCount());
+            assertEquals(6,d.getListView().getAdapter().getCount());
             assertTrue(d.getListView().performItemClick(null,1,1));
             shadowOf(Looper.getMainLooper()).idle();AlertDialog one=ShadowAlertDialog.getLatestAlertDialog();
             String copy=visible(one.getWindow().getDecorView());assertTrue(copy,copy.contains("By year"));
             assertTrue(copy,copy.split("\\s+").length<47);
             assertNull(shadowOf(a).getNextStartedActivity());assertNull(shadowOf(a).getNextStartedService());
+        }
+    }
+    private AlertDialog supportPrompt(ArchiveActivity a){
+        ui.click(a,"Settings");ui.click(a,"Help");
+        AlertDialog help=ShadowAlertDialog.getLatestAlertDialog();
+        ListView list=help.getListView();
+        int row=list.getAdapter().getCount()-1;
+        assertEquals("Buy me a coffee",list.getAdapter().getItem(row));
+        assertTrue(list.performItemClick(null,row,row));
+        shadowOf(Looper.getMainLooper()).idle();
+        AlertDialog prompt=ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(visible(prompt.getWindow().getDecorView()).contains("https://ko-fi.com/chewjw"));
+        assertNull(shadowOf(a).getNextStartedActivity());
+        return prompt;
+    }
+    @Test @Config(qualifiers="w320dp-h640dp-xhdpi")
+    public void coffeeLinkRequiresConfirmationAndCancelLeavesTheBackupAlone(){
+        float previous=RuntimeEnvironment.getFontScale();
+        RuntimeEnvironment.setFontScale(1.6f);
+        try(ActivityController<ArchiveActivity> c=start()){
+            ArchiveActivity a=c.get();AlertDialog prompt=supportPrompt(a);
+            assertTrue(prompt.getButton(AlertDialog.BUTTON_POSITIVE).isShown());
+            assertTrue(prompt.getButton(AlertDialog.BUTTON_NEGATIVE).isShown());
+            assertTrue(prompt.getButton(AlertDialog.BUTTON_NEGATIVE).performClick());
+            shadowOf(Looper.getMainLooper()).idle();
+            assertNull(shadowOf(a).getNextStartedActivity());
+            assertNull(shadowOf(a).getNextStartedService());
+            assertEquals(ui.scope,ui.p.getString("approved",""));
+        }finally{RuntimeEnvironment.setFontScale(previous);}
+    }
+    @Test public void coffeeLinkOpensOnlyThePublicUrlWithoutMailboxData(){
+        try(ActivityController<ArchiveActivity> c=start()){
+            ArchiveActivity a=c.get();AlertDialog prompt=supportPrompt(a);
+            Button open=prompt.getButton(AlertDialog.BUTTON_POSITIVE);
+            assertEquals("Open Ko-fi",open.getText().toString());
+            assertTrue(open.getFilterTouchesWhenObscured());assertTrue(open.performClick());
+            shadowOf(Looper.getMainLooper()).idle();
+            android.content.Intent link=shadowOf(a).getNextStartedActivity();
+            assertEquals(android.content.Intent.ACTION_VIEW,link.getAction());
+            assertTrue(link.hasCategory(android.content.Intent.CATEGORY_BROWSABLE));
+            assertEquals("https://ko-fi.com/chewjw",link.getDataString());
+            assertNull(link.getExtras());assertNull(link.getClipData());
+            assertNull(shadowOf(a).getNextStartedActivity());
+            assertNull(shadowOf(a).getNextStartedService());
+            assertEquals(ui.scope,ui.p.getString("approved",""));
         }
     }
 }

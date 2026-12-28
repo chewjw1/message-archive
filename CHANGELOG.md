@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- **Settings → Help → Buy me a coffee** opens an optional Ko-fi link after confirmation. All features remain free.
+
 ## 4.0.0-beta02
 
 - Start with an empty Gmail account or a small archive. Create missing labels only after confirming the account and exact label names. Routine checks remain read-only.

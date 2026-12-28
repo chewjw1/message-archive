@@ -972,7 +972,8 @@ public final class ArchiveActivity extends Activity {
             });
         });
     }
-    private static final String[] topics={"Connect Gmail","Find old messages","Resume a backup","Understand skipped items","Manage privacy"};
+    private static final String TIP_URL="https://ko-fi.com/chewjw",TIP_TITLE="Buy me a coffee";
+    private static final String[] topics={"Connect Gmail","Find old messages","Resume a backup","Understand skipped items","Manage privacy",TIP_TITLE};
     private void help(){
         new AlertDialog.Builder(this).setTitle("Help").setItems(topics,(d,i)->helpTopic(i)).setNegativeButton("Close",null).show();
     }
@@ -981,6 +982,22 @@ public final class ArchiveActivity extends Activity {
         catch(ActivityNotFoundException noBrowser){note("Open myaccount.google.com/apppasswords in your browser.");}
     }
     private void helpTopic(int which){
+        if(TIP_TITLE.equals(topics[which])){
+            AlertDialog prompt=new AlertDialog.Builder(this).setTitle(topics[which])
+                .setMessage("SMS Archive is free. If you’d like to leave a tip, open Ko-fi in your browser.\n\n"+TIP_URL)
+                .setNegativeButton("Cancel",null)
+                .setPositiveButton("Open Ko-fi",(d,i)->{
+                    try{
+                        startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(TIP_URL))
+                            .addCategory(Intent.CATEGORY_BROWSABLE));
+                    }catch(ActivityNotFoundException|SecurityException unavailable){
+                        note("Open "+TIP_URL+" in your browser.");
+                    }
+                }).create();
+            Privacy315.safe(prompt);
+            prompt.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
+            return;
+        }
         String[] answers={
             "1. Turn on 2-Step Verification in Google.\n2. Create an app password for SMS Archive.\n3. Enter its 16 characters in Gmail account.\n\nGoogle must offer app passwords for your account.",
             "Open Browse to find a person or search messages. Use All years to narrow the dates. For coverage counts, open Backup → Details → By year.",

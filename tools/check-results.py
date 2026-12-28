@@ -10,7 +10,7 @@ suites = [ET.parse(path).getroot() for path in
 counts = {k: sum(int(s.attrib.get(k, '0')) for s in suites)
           for k in ('tests', 'failures', 'errors', 'skipped')}
 print('Unit tests', counts)
-if counts['tests'] < 568 or any(counts[k] for k in ('failures', 'errors', 'skipped')):
+if counts['tests'] < 570 or any(counts[k] for k in ('failures', 'errors', 'skipped')):
     raise SystemExit('Missing or unsuccessful unit tests')
 lint = ET.parse(build / 'reports/lint-results-release.xml').getroot()
 if lint.findall('issue'):

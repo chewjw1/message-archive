@@ -12,6 +12,10 @@ The app connects directly to Gmail over IMAP with TLS and server identity checks
 - Filters run locally. An unrecognized code, private attachment or sensitive conversation can still be uploaded. Review sample results and your source choices.
 - Browsing can fetch additional headers, message bodies and attachments. Gmail searches transmit search terms. Grouping and optional preview preparation can make background requests. Choosing **Tap to load** reduces automatic image retrieval. Streaming video still transfers data.
 
+### Optional Ko-fi link (next release)
+
+Opening Help makes no request to Ko-fi. Choosing **Buy me a coffee → Open Ko-fi** hands the public page address to your browser. SMS Archive includes no message data, Gmail details, identifiers or tracking parameters in the link. Ko-fi and its payment providers handle the visit and any payment outside the app.
+
 ## Android access
 
 | Access | Purpose |
