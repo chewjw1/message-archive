@@ -37,6 +37,10 @@ This is an independent fork. It installs separately from SMS Backup+ and earlier
 2. Install the [signed APK](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-beta02/SMS-Archive-4.0.0-beta02.apk). If you downloaded the ZIP, extract it and open the APK. The separate GitHub “Source code” archives are for developers.
 3. Start with a spare phone and a dedicated test account. Follow the [first backup and verification guide](docs/SETUP.md). Do not delete originals based on a count or a matching timestamp.
 
+## Support SMS Archive
+
+If SMS Archive helped you keep a conversation you care about, you can [buy me a coffee on Ko-fi](https://ko-fi.com/chewjw). Every feature is free, and tips are optional.
+
 ## Build from source
 
 Use a reviewed checkout with JDK 17 and Android SDK 35. No signing secrets are required for a local debug build.
