@@ -5,15 +5,17 @@
 ## Before entering an app password
 
 1. Use an Android 9 or later test device and a Gmail account you control. Keep the original messages and an independent copy. Pause other apps or phones writing to the same account.
-2. In Gmail on the web, check the labels and IMAP settings. Make **All Mail**, **Spam**, **Trash** and the selected archive labels visible to IMAP. Turn off folder size limits. The app will not create or rename labels.
+2. In Gmail on the web, go to **Settings → See all settings → Forwarding and POP/IMAP**. Under **Folder size limits**, choose **Do not limit the number of messages in an IMAP folder**. Save changes. Under **Labels**, show **All Mail**, **Spam** and **Trash** in IMAP. See [Google’s IMAP settings guide](https://support.google.com/a/users/answer/11339703).
 
-   | Selection | Required existing mail |
+   | What you want to save | Gmail label |
    | --- | --- |
-   | Any backup or coverage check | More than 10,000 messages in All Mail |
-   | SMS or MMS | More than 10,000 messages under the exact label `SMS` |
-   | Calls | At least one entry under the exact label `Call log` |
+   | Texts, MMS and supported media | `SMS` |
+   | Call history | `Call log` |
 
-   The app also checks that the mailbox contains enough recognizable backup headers. A large unrelated folder will not substitute for a backup. If your archive is smaller, stop here. Do not pad the folder or remove safety checks.
+   **Existing archive** — Show the original labels in IMAP. Keep the exact spelling and spaces. If a previously populated label looks empty or disappears, check the account and label settings before continuing.
+
+   **New archive** — Start with an empty mailbox or any amount of existing mail. You can [create the labels in Gmail](https://support.google.com/mail/answer/118708) or use the confirmation in the app after connecting. You only need labels for selected sources.
+
 3. Verify that you can create a dedicated [Google app password](https://support.google.com/accounts/answer/185833?hl=en). This requires 2-Step Verification. Some accounts cannot use app passwords. This build has no alternative login. Never enter your usual Google password.
 4. [Build and install](TESTING.md) from a reviewed checkout. A debug APK is for a test device. Different app IDs and different signing keys do not share private storage. Installing this beta leaves an older app in place with its own saved work.
 
@@ -22,8 +24,13 @@
 1. In **Settings → What to back up**, select only the sources you want to test. Start with one source and a small **Date range**. Android must allow SMS access for texts and media. Call history and contact names have separate permissions. If Android denies access, leave the affected source off. Never interpret an access failure as proof of an empty history.
 2. Check **Settings → Message filters**. **Balanced** skips common automated traffic and codes. **Complete** disables automatic filtering. **Custom** lets you choose rules. Filters can miss spam and exclude genuine messages. Check **Backup → Details → Backup checks → Skipped by filters** after a preview.
 3. In **Backup → Connect Gmail**, enter the address and dedicated 16-character app password, then tap **Connect and check**. A preview reads Gmail. It does not save new messages to Gmail.
-4. When prompted, choose **Scan Gmail** for a new index, or restore a compatible index first. A large mailbox can take a long time. Keep a reliable connection and power available. Completed pages are saved. Resume an interrupted check before assuming coverage is complete.
-5. Under **Backup → Details**, inspect **Last check**. Confirm the account, source selection and date range before continuing.
+4. If Gmail labels are missing, choose **Check labels again** after making your existing labels visible. For a new archive, tap **Set up Gmail labels**. Verify the address and names, then tap **Create and check**. This creates only the listed labels. It grants no permission to upload messages. If interrupted, check which labels are visible before trying again. Turn off automatic backups before adding a new destination.
+5. When prompted, choose **Scan Gmail** for a new index, or restore a compatible index first. A large mailbox can take a long time. Keep a reliable connection and power available. Completed pages are saved. Resume an interrupted check before assuming coverage is complete.
+6. Under **Backup → Details**, inspect **Last check**. Confirm the account, source selection and date range before continuing.
+
+### If Gmail reports an exact folder limit
+
+Gmail can show only the newest [1,000, 2,000, 5,000 or 10,000 emails per folder](https://developers.google.com/workspace/gmail/api/reference/rest/v1/ImapSettings). At one of those counts, the app may be unable to distinguish a complete view from a limited one. Check the settings above, then retry. If limits are already off, wait for the affected count to change. Keep your index and originals. An `SMS` label with exactly 10,000 entries can still work when All Mail is larger.
 
 ## Write a small batch and verify it
 
@@ -51,7 +58,7 @@ Use **Browse** to find a person or group. Tap **All years** before or after choo
 
 ## Schedule, recover and disconnect
 
-- After a successful check, use **Settings → Automatic backups → Frequency**. Pick hourly, daily or weekly and select **Enable automatic backups**. The default interval is daily. Android chooses the actual time. Check **Recent activity** for the outcome. Each scheduled pass handles up to 100 items.
+- After a successful check, use **Settings → Automatic backups → Frequency**. Pick hourly, daily or weekly and select **Enable automatic backups**. The default interval is daily. Android chooses the actual time. Check **Recent activity** for an eight-hour summary and the latest 12 recorded attempts. A quiet period can mean Android deferred work. Compare with Gmail before relying on the counts. Each scheduled pass handles up to 100 items.
 - **Settings → Photo previews** offers **Automatic**, **Unmetered only** and **Tap to load**. Optional preparation while charging on unmetered Wi-Fi starts off. Videos use network data when streamed.
 - For a stopped run, check connectivity and **Details** first. Resume the saved queue. If the app reports uncertain mail, let it check for the existing copy. Stop if uncertainty persists. A second writer or deleting the index can cause duplicates.
 - Under **Settings → Advanced tools → Backup index**, export with a separate password of at least 12 characters. Store the password separately. Restore only into an empty destination for the same Gmail account before the first full scan. Recheck Gmail afterward. This file excludes message bodies, media, passwords, coverage data, filter settings and approval to upload. It cannot migrate an active queue.

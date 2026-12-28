@@ -11,6 +11,14 @@ The implementation is in [the Android service package](../app/src/main/java/sms/
 5. **Confirm.** Read the assigned Gmail UID and expected backup headers back. A matching receipt supports a confirmation. Missing evidence stays pending for reconciliation. The app can reduce parallelism when the connection slows or Gmail limits requests.
 6. **Resume.** `Backfill` and `BackfillJob` keep the manual queue and progress. `AutoSchedule` and `ArchiveWorker` handle optional periodic runs. Manual work has priority. The local queue is meaningful only in its original installation.
 
+## First scan and label setup
+
+A normal preview lists Gmail folders and never creates them. A missing destination can produce a setup offer. The separate confirmation is bound to the current credentials, source selection and exact set of missing labels. Setup lists folders again before creating anything, checks the live consent before each operation and verifies the resulting labels. Automatic work, retries and upload workers cannot create labels.
+
+Both inventory and backup checks use Gmail’s special-use folder names, stable UID metadata and [documented folder limits](https://developers.google.com/workspace/gmail/api/reference/rest/v1/ImapSettings). A matching All Mail limit or an unresolved Spam or Trash limit stops the check. A selected label larger than All Mail or too few recognizable backup headers also stops the check. A label can itself match a smaller limit when All Mail exceeds it.
+
+The index distinguishes an absent checkpoint from a completed empty scan. After explicit scan approval and successful checks of All Mail, Spam and Trash, an empty All Mail checkpoint records the folder identity, UIDVALIDITY and zero position. New mail starts at position one. A new mailbox generation needs a fresh check. The local populated-label guard is separate from the portable index and prevents silently treating a known destination as a fresh one.
+
 ## Why a count is not proof
 
 A matching key supplies stronger evidence than a historical timestamp. Some older records lack a modern key. Two different messages can fall in one timestamp slot. A possible collision may be held to avoid an extra copy. The app makes no global exactly-once guarantee across independent phones, deleted mail or lost local state. Compare individual messages and attachments before making any destructive decision.

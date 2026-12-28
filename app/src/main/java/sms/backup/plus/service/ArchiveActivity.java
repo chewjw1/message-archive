@@ -54,7 +54,7 @@ public final class ArchiveActivity extends Activity {
     private long from,preferredFrom,starting,pendingStart;
     private boolean foreground,resettingSources;
     private TextView pilotHint,rangeHint,reviewHint;
-    private Button coverage,attention;
+    private Button coverage,attention,createLabels,recheckLabels;
     private Fold checks,phonePreview,more;
     private LinearLayout panel,backupOptions,quickActions;
     private TextView activityTitle,activityNote;
@@ -212,6 +212,9 @@ public final class ArchiveActivity extends Activity {
         apply=primary(links,"Back up now",()->confirm(Engine.APPLY));
         recent=primary(links,"Check for new items",this::recent);
         full=primary(links,"Scan Gmail",this::fullScan);
+        createLabels=primary(links,"Set up Gmail labels",this::setupLabels);
+        createLabels.setFilterTouchesWhenObscured(true);
+        recheckLabels=second(links,"Check labels again",()->begin(Engine.PREVIEW));
         quickActions=u.box(links,false);
         preview=primary(quickActions,"Check for new items",()->begin(Engine.PREVIEW));
         attention=row(links,"Review items","alert",()->{checks.touched=true;checks.setOpen(true);go(REVIEW);
@@ -335,7 +338,7 @@ public final class ArchiveActivity extends Activity {
     private void signIn(LinearLayout p){
         u.subhead(p,"Gmail account",this::back);
         accountHint=u.text(p,"",16,u.soft,430);u.pad(accountHint,0,10,0,5);
-        u.text(p,"This beta needs over 10,000 items in All Mail. For messages, the SMS label also needs over 10,000. For calls, you need a nonempty Call log label.",14,u.soft,410);
+        u.text(p,"New and existing archives work. Turn off Gmail’s IMAP folder size limits. If SMS or Call log is missing, you can set it up after connecting.",14,u.soft,410);
         address=field(p,"Gmail address",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         address.setText(prefs.getString("account",""));
         password=field(p,"Google app password",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -381,7 +384,7 @@ public final class ArchiveActivity extends Activity {
         u.text(p,"New items back up on an unmetered connection when the battery isn’t low. Android sets the exact time.",15,u.soft,420);
         u.space(p,16);auto=primary(p,"Enable automatic backups",this::schedule);
         summary=u.text(p,"",14,u.soft,430);u.pad(summary,0,15,0,0);
-        autoReport=u.row(p,"Recent activity","history",()->ReportView.show(u,"Automatic backup",ArchiveWorker.summary(prefs)+AutoRuns.display(prefs)));
+        autoReport=u.row(p,"Recent activity","history",()->ReportView.show(u,"Automatic backup",AutoRuns.recent(prefs,System.currentTimeMillis())+"\n\n"+ArchiveWorker.summary(prefs)+AutoRuns.display(prefs)));
     }
 
     private void chats(int year){
@@ -610,7 +613,8 @@ public final class ArchiveActivity extends Activity {
         boolean ready=same&&scope.equals(prefs.getString("ready",""));
         boolean approved=ready&&scope.equals(prefs.getString("approved",""));
         boolean enabled=prefs.getLong("auto",0)>0;
-        boolean awaiting=same&&Match.sha(email()).equals(prefs.getString("missingCheckpoint",""));
+        boolean setup=same&&LabelSetup.offered(prefs)!=0;
+        boolean awaiting=same&&!setup&&Match.sha(email()).equals(prefs.getString("missingCheckpoint",""));
         boolean plan=same&&!prefs.getString("last","").startsWith("Backfill finished")&&Backfill.ready(prefs,scope)&&!scope.equals(prefs.getString(PhoneWindow.FINISHED,""));
         boolean quick=same&&PhoneWindow.recent(prefs,scope,preferredFrom,System.currentTimeMillis())>0;
         boolean selected=mask()!=0;
@@ -628,9 +632,10 @@ public final class ArchiveActivity extends Activity {
         set(resumeQueue,working?"Finishing…":"Resume backup");
         show(links,!busy);show(connect,!busy&&(!saved||!selected));
         set(connect,selected?"Connect Gmail":"Choose what to back up");
-        boolean canUpload=!busy&&plan&&!awaiting&&selected;
+        show(createLabels,!busy&&setup&&selected);
+        boolean canUpload=!busy&&plan&&!awaiting&&!setup&&selected;
         boolean canCheck=!busy&&saved&&selected&&!awaiting;
-        boolean quickOnly=canCheck&&quick&&!plan;
+        boolean quickOnly=canCheck&&quick&&!plan&&!setup;
         boolean test=canUpload&&approved;
         show(pilot,test);show(pilotHint,test);show(apply,canUpload);
         show(rangeHint,same&&from>preferredFrom&&(ready||queue||working));
@@ -638,7 +643,8 @@ public final class ArchiveActivity extends Activity {
         show(coverage,saved);
         set(apply,approved?"Back up now":"Continue backup");
         show(recent,quickOnly);show(full,!busy&&awaiting&&selected);
-        show(preview,canCheck&&!plan&&!quickOnly);show(quickActions,preview.getVisibility()==View.VISIBLE);
+        show(recheckLabels,canCheck&&setup);
+        show(preview,canCheck&&!plan&&!quickOnly&&!setup);show(quickActions,preview.getVisibility()==View.VISIBLE);
         show(checkAll,canUpload||quickOnly);set(checkAll,quickOnly?"Check full date range":"Check again");
         boolean extras=canUpload||quickOnly||queue;
         show(more.header,extras);
@@ -668,7 +674,7 @@ public final class ArchiveActivity extends Activity {
         show(interruptions,hasHistory);show(detailsButton,busy||!last.isEmpty());
         set(detailsButton,queue&&working?"Upload speed":"View activity");
         show(detailsHome,saved||busy||!last.isEmpty()||hasHistory);
-        rowVisible(homeRow,!busy&&!saved&&selected);rowVisible(homeSchedule,saved&&!busy&&!plan&&!awaiting);
+        rowVisible(homeRow,!busy&&!saved&&selected);rowVisible(homeSchedule,saved&&!busy&&!plan&&!awaiting&&!setup);
         String first=last.isEmpty()?"":last.split("\n")[0];
         String key=prefs.getString("account","")+"|"+prefs.getString("ready","")+"|"+prefs.getLong("until",0)+"|"+last;
         if(!key.equals(reviewKey)){
@@ -707,7 +713,10 @@ public final class ArchiveActivity extends Activity {
         else if(busy)scanView();
         else if(!selected)hero(START,"Choose what to save","Select messages or call history.","",0,0,"","Choose sources");
         else if(!saved)hero(START,"Back up to Gmail","Connect, review, then back up.",last.isEmpty()?"":first,0,0,"","Connect Gmail");
-        else if(awaiting)hero(ERROR,"Check Gmail first","Scan Gmail or restore an index in Settings.","",0,0,"","Check Gmail first");
+        else if(setup)hero(START,"Gmail labels needed","Make "+LabelSetup.names(LabelSetup.offered(prefs))+" visible in IMAP.",
+            "Starting fresh? You can create the missing labels here.",0,0,"","Set up Gmail labels");
+        else if(awaiting)hero(ERROR,"Check Gmail first","Scan Gmail or restore an index in Settings.",
+            last.contains("Tap Scan Gmail")?"":first,0,0,"","Check Gmail first");
         else if(plan){
             long n=prefs.getLong("proposed",0);
             String hint=last.equals(prefs.getString("summary",""))?"":first;
@@ -761,9 +770,28 @@ public final class ArchiveActivity extends Activity {
         }).show();
     }
     private void note(String s){Toast.makeText(this,ReportView.plain(s),Toast.LENGTH_LONG).show();}
+    private void setupLabels(){
+        int labels=LabelSetup.offered(prefs);
+        if(labels==0)return;
+        String grant=LabelSetup.binding(prefs,labels);
+        String account=email();
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Create "+LabelSetup.names(labels)+"?")
+            .setMessage(account+"\n\nOnly create these labels if you’re starting a new archive. For an existing backup, show its labels in IMAP instead.\n\nWe’ll check Gmail again. No messages will be uploaded.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Create and check",(d,i)->{
+                if(Engine.running.get()||!account.equals(email())||!account.equals(prefs.getString("account",""))||
+                        password.length()!=0||labels!=LabelSetup.offered(prefs)||!grant.equals(LabelSetup.binding(prefs,labels))||
+                        mask()!=prefs.getInt("mask",0)||((mask()&3)!=0&&!allowed(READ_SMS))||
+                        ((mask()&4)!=0&&!allowed(READ_CALL_LOG))){
+                    note("Account, access or sources changed. Check for new items again.");return;
+                }
+                launchCheck(Engine.PREVIEW,preferredFrom,grant);
+            }).create();
+        Privacy315.safe(dialog);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
+    }
     private void fullScan(){
         Privacy315.safe(new AlertDialog.Builder(this).setTitle("Scan Gmail?")
-            .setMessage(email()+"\n\nWe’ll check message headers in All Mail, Spam and Trash. This may take a while. You can stop and resume. Nothing uploads yet.")
+            .setMessage(email()+"\n\nTurn off IMAP folder size limits in Gmail first. We’ll check headers in All Mail, Spam and Trash, including unrelated mail. You can stop and resume. Nothing uploads yet.")
             .setNegativeButton("Cancel",null).setPositiveButton("Start scan",(d,i)->begin(Engine.FULL)).create());
     }
     private void begin(String mode){
@@ -815,10 +843,15 @@ public final class ArchiveActivity extends Activity {
         }
         // The scope's active lower bound must survive a restart while a recent preview
         // awaits approval. A regular preview always starts at the user's preferred date.
+        launchCheck(mode,desiredFrom,null);
+    }
+    private void launchCheck(String mode,long desiredFrom,String labelGrant){
         from=desiredFrom;
         prefs.edit().putInt("mask",mask()).putLong("from",from).putLong(START_PREF,preferredFrom).apply();
         Engine.status="Starting…";starting=SystemClock.elapsedRealtime()+900;go(HOME);
-        try{startForegroundService(new Intent(this,ArchiveService.class).setAction(mode));}
+        Intent service=new Intent(this,ArchiveService.class).setAction(mode);
+        if(labelGrant!=null)service.putExtra(LabelSetup.EXTRA,labelGrant);
+        try{startForegroundService(service);}
         catch(RuntimeException e){prefs.edit().putString("last","Android blocked foreground work. Check app permissions.").apply();}
         update();
     }
@@ -959,7 +992,7 @@ public final class ArchiveActivity extends Activity {
         if(which==0){
             b.setNeutralButton("App passwords",(d,i)->appPasswords());
             b.setNegativeButton("IMAP setup",(d,i)->new AlertDialog.Builder(this).setTitle("Gmail folders")
-                .setMessage("In Gmail settings, show SMS, Call log, All Mail, Spam and Trash in IMAP. Remove folder size limits. This private version expects a large existing archive.")
+                .setMessage("In Gmail on the web, open Settings → See all settings. Under Forwarding and POP/IMAP, remove folder size limits. Under Labels, show All Mail, Spam, Trash and your archive labels in IMAP.\n\nUse SMS for texts and media, and Call log for calls. Empty labels are fine. For a new archive, connect first and choose Set up Gmail labels if prompted.")
                 .setPositiveButton("Done",null).show());
         }
         b.show();

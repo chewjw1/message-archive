@@ -278,7 +278,7 @@ public class FilterFlowTest {
             assertTrue(filter.except.contains("prior-keep"));assertTrue(filter.rules.phrases.contains("example block"));
         }
         WireTest.Session wire=new WireTest.Session();
-        String replies=WireTest.flags()+WireTest.examine(1,500000)+WireTest.examine(2,9000)+
+        String replies=WireTest.flags()+WireTest.examine(1,500000).replace("UIDNEXT 20005","UIDNEXT 600000")+WireTest.examine(2,9000)+
             WireTest.examine(3,count+1).replace("UIDNEXT 20005","UIDNEXT 610002")+
             "* 520000 FETCH (UID 610000)\r\nA4 OK UID\r\n"+
             WireTest.fetch(5,count+1,610001,headers("SMS",""+(T+15000),null))+

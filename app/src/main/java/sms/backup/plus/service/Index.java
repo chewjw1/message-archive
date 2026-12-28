@@ -44,6 +44,8 @@ final class Index extends SQLiteOpenHelper {
         if(d.isReadOnly())return;
         SealedFields.migrate(d,()->fields.convert(d,"display_name","digest","label"));
         d.execSQL("CREATE TABLE IF NOT EXISTS plan_meta(slot INTEGER PRIMARY KEY,digest TEXT NOT NULL)");
+        // Local guard against silently replacing a previously populated destination.
+        d.execSQL("CREATE TABLE IF NOT EXISTS populated_label(name TEXT PRIMARY KEY)");
         d.execSQL("CREATE TABLE IF NOT EXISTS inspection(slot INTEGER PRIMARY KEY,checked INTEGER,outcome TEXT)");
         d.execSQL("CREATE TABLE IF NOT EXISTS preview_cache(slot INTEGER PRIMARY KEY,rowhash TEXT,token TEXT,legacy TEXT,meta TEXT,bytes INTEGER)");
         d.execSQL("CREATE TABLE IF NOT EXISTS draft(scope TEXT PRIMARY KEY,started INTEGER)");
@@ -59,15 +61,22 @@ final class Index extends SQLiteOpenHelper {
         return v;
     }
     static final class Check {
-        long uid,recognized; int pos;
+        long uid,recognized; int pos; boolean present;
     }
     Check check(String folder,long epoch){
         Check k=new Check();
         try(Cursor c=db().rawQuery("SELECT uid,pos,recognized FROM checkpoint WHERE folder=? AND epoch=?",
                 new String[]{folder,""+epoch})){
-            if(c.moveToFirst()){k.uid=c.getLong(0);k.pos=c.getInt(1);k.recognized=c.getLong(2);}
+            if(c.moveToFirst()){k.present=true;k.uid=c.getLong(0);k.pos=c.getInt(1);k.recognized=c.getLong(2);}
         }
         return k;
+    }
+    boolean populated(String label){
+        return DatabaseUtils.longForQuery(db(),"SELECT EXISTS(SELECT 1 FROM populated_label WHERE name=?)",
+            new String[]{label})!=0;
+    }
+    void rememberLabel(String label){
+        db().execSQL("INSERT OR IGNORE INTO populated_label VALUES(?)",new Object[]{label});
     }
     void page(String folder,long epoch,long uid,int pos,long count,List<Match.Stamp> rows){
         page(folder,epoch,uid,pos,count,rows,folder.endsWith("/Trash")||folder.endsWith("/Spam")||folder.equals("Trash")||folder.equals("Spam"));
@@ -216,12 +225,15 @@ final class Index extends SQLiteOpenHelper {
         d.beginTransaction();
         try{
             ContentValues v=new ContentValues();v.put("state","verified");
+            Set<String> labels=new HashSet<>();
             for(Mailbox.Receipt proof:proofs){
                 Match.Stamp s=proof.stamp;
+                labels.add("CALLLOG".equals(s.kind)?"Call log":"SMS");
                 if(d.update("seen",v,"slot=? AND token=? AND state='pending' AND kind=? AND ms=?",
                     new String[]{""+s.slot,s.key,s.kind,""+s.ms})!=1)
                     throw new Match.Stop("Receipt changed during verification. Review Gmail coverage.");
             }
+            for(String label:labels)rememberLabel(label);
             d.setTransactionSuccessful();
         }finally{d.endTransaction();}
     }

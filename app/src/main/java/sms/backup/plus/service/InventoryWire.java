@@ -19,9 +19,6 @@ class InventoryWire {
         "X-ARCHIVE-NAMES X-ARCHIVE-TRANSPORT X-ARCHIVE-CONVERSATION X-ARCHIVE-EVIDENCE "+
         "X-ARCHIVE-CHAT X-ARCHIVE-FORMAT X-ARCHIVE-MMS-ROLES-B64 X-ARCHIVE-MMS-ROLES-B64-2)]";
     private static final String MAX_ID="18446744073709551615";
-    private static final long MAX_UID=0xffffffffL;
-    private static final String[] SPECIAL={"\\All","\\Junk","\\Trash"};
-    private static final String[] ENGLISH={"All Mail","Spam","Trash"};
 
     static final class Row {
         final int seq;
@@ -103,39 +100,16 @@ class InventoryWire {
     private static Match.Stop changed(){
         return new Match.Stop("Gmail changed during the check. Resume the scan.");
     }
-    private static Match.Stop visibility(){
-        return new Match.Stop("Show All Mail, Spam and Trash in Gmail’s IMAP settings.");
-    }
     Folder[] folders()throws Exception{
         selected=null;
-        String[] names=new String[3],alternates=new String[3];
-        ListInfo[] items=p.list("","*");
-        if(items==null)throw visibility();
-        for(ListInfo item:items){
-            if(item==null||!item.canOpen||item.name==null)continue;
-            for(int i=0;i<SPECIAL.length;i++){
-                if(item.attrs!=null)for(String attr:item.attrs)if(SPECIAL[i].equalsIgnoreCase(attr)){
-                    if(names[i]!=null&&!names[i].equals(item.name))throw visibility();
-                    names[i]=item.name;
-                }
-                if(item.name.equals("[Gmail]/"+ENGLISH[i])||item.name.equals("[Google Mail]/"+ENGLISH[i]))
-                    alternates[i]=item.name;
-            }
-        }
-        for(int i=0;i<names.length;i++){
-            if(names[i]==null)names[i]=alternates[i];
-            if(names[i]==null)throw visibility();
-        }
-        if(new HashSet<>(Arrays.asList(names)).size()!=3)throw visibility();
+        String[] names=new GmailFolders(p.list("","*")).system;
         return new Folder[]{select(names[0]),select(names[1]),select(names[2])};
     }
     Folder select(String name)throws Exception{
         selected=null;
-        if(name==null||name.isEmpty()||name.indexOf('\r')!=-1||name.indexOf('\n')!=-1)throw visibility();
+        if(name==null||name.isEmpty()||name.indexOf('\r')!=-1||name.indexOf('\n')!=-1)throw GmailFolders.visibility();
         MailboxInfo info=p.examine(name);
-        if(info==null||info.uidNotSticky||info.uidvalidity<=0||info.uidvalidity>MAX_UID||
-            info.uidnext<=0||info.uidnext>MAX_UID||info.total<0||info.uidnext<=info.total)
-            throw changed();
+        GmailFolders.count(info);
         return selected=new Folder(name,info.uidvalidity,info.uidnext,info.total);
     }
 

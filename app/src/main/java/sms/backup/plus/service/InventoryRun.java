@@ -51,8 +51,13 @@ final class InventoryRun {
     }
     private static Match.Stop locked(){return new Match.Stop("Finish the current task first. Your place is saved.");}
     static void validate(Folder[] fs)throws Match.Stop{
-        if(fs==null||fs.length!=3||fs[0].count<=10000)
-            throw new Match.Stop("This beta needs over 10,000 items in All Mail. Check IMAP visibility and folder limits.");
+        if(fs==null||fs.length!=3)throw GmailFolders.visibility();
+        Set<String> names=new HashSet<>();
+        for(Folder f:fs){
+            if(f==null||f.name==null||f.name.isEmpty()||!names.add(f.name)||f.epoch<=0||f.epoch>0xffffffffL||
+                    f.next<=f.count||f.next>0xffffffffL)throw GmailFolders.visibility();
+            GmailFolders.checkLimit(f.count,fs[0].count);
+        }
     }
     static String estimate(Context c)throws Exception{
         if(!Engine.running.compareAndSet(false,true))throw locked();
@@ -77,7 +82,7 @@ final class InventoryRun {
                     resume&=part.fits(fs[i]);saved+=part.pos;
                 }
                 offer=estimate;
-                String mode=full==0?"We’ll reuse saved results and check what changed.":String.format(Locale.US,
+                String mode=total==0?"No mail found. Check the account before continuing.":full==0?"We’ll reuse saved results and check what changed.":String.format(Locale.US,
                     "Up to %,d email headers to read. This may take a while.",full);
                 if(resume)mode=String.format(Locale.US,"%,d checked. Any phone comparison starts over.",saved);
                 return String.format(Locale.US,"%,d emails to check\nAll Mail  %,d   ·   Spam  %,d   ·   Trash  %,d\n%s",total,

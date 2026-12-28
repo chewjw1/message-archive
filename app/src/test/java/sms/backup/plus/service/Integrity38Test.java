@@ -28,9 +28,16 @@ public class Integrity38Test {
         }
     }
     @Test public void noSmsLabelIsBlocked() throws Exception {assertBlocked(flags().replace("\"SMS\"","\"Other\""),false,"labels");}
-    @Test public void singleItemIsBlocked() throws Exception {assertBlocked(flags()+examine(1,1),false,"over 10,000 items under SMS");}
-    @Test public void tenThousandIsBlocked() throws Exception {assertBlocked(flags()+examine(1,10000),false,"over 10,000 items under SMS");}
-    @Test public void emptyCallLogIsBlocked() throws Exception {assertBlocked(flags()+examine(1,10001)+examine(2,0),true,"Call log with at least one item");}
+    @Test public void singleItemWithoutEvidenceIsBlocked() throws Exception {
+        assertBlocked(flags()+examine(1,1)+examine(2,1)+fetch(3,1,4,"\r\n")+examine(4,0)+examine(5,0),false,"Fewer backup headers");
+    }
+    @Test public void tenThousandIsBlocked() throws Exception {
+        assertBlocked(flags()+examine(1,10000)+examine(2,10000),false,"exactly 10,000");
+    }
+    @Test public void previouslyPopulatedCallLogCannotBecomeEmptySilently() throws Exception {
+        idx.rememberLabel("Call log");
+        assertBlocked(flags()+examine(1,10001)+examine(2,0),true,"now looks empty");
+    }
     @Test public void planCountsHonorTokenAndNeverCountTimeOnly(){
         long ms=T-T%1000;
         Match.Stamp a=new Match.Stamp("MMS",ms,Match.sha("one"));

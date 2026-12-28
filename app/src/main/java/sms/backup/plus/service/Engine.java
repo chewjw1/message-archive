@@ -41,6 +41,8 @@ final class Engine {
     volatile boolean needsReview;
     javax.net.SocketFactory sockets;
     String previewKey;
+    // Only the live confirmation intent can carry this. Never persisted as permission.
+    String labelGrant;
     boolean stagedPreview;
     long candidateBytes;
     final Audit317 audit=new Audit317();
@@ -94,6 +96,13 @@ final class Engine {
             if(e instanceof Mailbox.MissingIndex && !email.isEmpty()){
                 prefs.edit().putString("missingCheckpoint",Match.sha(email)).remove("approved").remove("ready").apply();
             }
+            if(preview&&e instanceof LabelSetup.Needed){
+                int missing=((LabelSetup.Needed)e).labels;
+                String binding=LabelSetup.binding(prefs,missing);
+                if(!binding.isEmpty()&&session.equals(GroupWorker.session(prefs))&&mask==prefs.getInt("mask",0))
+                    prefs.edit().remove("missingCheckpoint").putString(LabelSetup.OFFER,binding)
+                        .putInt(LabelSetup.MISSING,missing).apply();
+            }
             String reason;
             if(e instanceof Match.Stop)reason=e.getMessage();
             else if(e instanceof SecurityException) reason="Android denied access. Check the selected phone permissions.";
@@ -133,9 +142,15 @@ final class Engine {
                 filter.summary().trim()+"\n\nYour backup hasn’t changed.").commit();
             return;
         }
-        if(email.isEmpty())throw new Match.Stop("Connect your original Gmail account first.");
+        if(email.isEmpty())throw new Match.Stop("Connect your Gmail account first.");
+        int create=0;
+        if(labelGrant!=null){
+            create=LabelSetup.offered(prefs);
+            checkLabelGrant(create);
+        }
         if(preview){
-            if(!prefs.edit().remove("approved").remove("ready").remove("summary").commit())
+            if(!prefs.edit().remove("approved").remove("ready").remove("summary")
+                    .remove(LabelSetup.MISSING).remove(LabelSetup.OFFER).commit())
                 throw new Match.Stop("Unable to reset preview.");
         }else if(!automatic){
             if(!(APPLY.equals(mode)||PILOT.equals(mode))||!scope.equals(prefs.getString("approved","")))
@@ -151,6 +166,11 @@ final class Engine {
             try{
             idx.collectNames=phone.names.history;
             phone.names.bind(idx);
+            if(create!=0){
+                final int requested=create;
+                progress("Setting up Gmail labels…");
+                box.setup((mask&3)!=0,(mask&4)!=0,requested,()->checkLabelGrant(requested));
+            }
             refresh(box);
             if(preview){
                 previewKey=MessageFilter.scope(email,mask,from,0,filter.revision);
@@ -194,6 +214,13 @@ final class Engine {
             }
             }finally{flight|=box.inFlight;}
         }finally{phone.temp.delete();}
+    }
+    void checkLabelGrant(int missing)throws Match.Stop{
+        active();
+        if(!PREVIEW.equals(mode)||missing==0||labelGrant==null||labelGrant.isEmpty()||
+                !labelGrant.equals(LabelSetup.binding(prefs,missing))||mask!=prefs.getInt("mask",0)||
+                !session.equals(GroupWorker.session(prefs)))
+            throw new Match.Stop("The account or label selection changed. Check for new items again.");
     }
     void inspectTypes(Device phone,Index idx,Mailbox box,Transfer.Connection connection)throws Exception{
         try(UploadPool pool=automatic?new UploadPool(this,idx,box,connection):null){

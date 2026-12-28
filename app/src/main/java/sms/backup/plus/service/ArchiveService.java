@@ -58,6 +58,7 @@ public final class ArchiveService extends Service {
                 lock.setReferenceCounted(false);
                 lock.acquire(2*60*60*1000L);
                 Engine engine=new Engine(this,mode,()->cancelled,s->manager.notify(NOTICE,notice(s)));
+                engine.labelGrant=intent.getStringExtra(LabelSetup.EXTRA);
                 engine.sockets=session;engine.run();
             }catch(RuntimeException e){
                 Vault.prefs(this).edit().putString("last","Check permissions and phone storage, then try again.").apply();

@@ -8,7 +8,7 @@ import java.io.*;
 import java.util.*;
 import javax.mail.Flags;
 
-/** One authenticated connection. The only mutation is APPEND to an existing label.
+/** One authenticated connection. Backups only APPEND to existing labels. Setup requires separate consent.
  * No sensitive IMAP transcript, SMTP, search-result truncation or folder deletes. */
 final class Mailbox implements AutoCloseable {
     interface Progress { void say(String s) throws Match.Stop; }
@@ -35,8 +35,6 @@ final class Mailbox implements AutoCloseable {
     private final String[] system=new String[3];
     private String selected="";
     private long selectedEpoch;
-    private static final String[] labels={"All Mail","Spam","Trash"};
-    private static final String[] flags={"\\All","\\Junk","\\Trash"};
     static IMAPProtocol connect(String email,String password) throws Exception {
         return connect(email,password,null);
     }
@@ -86,13 +84,19 @@ final class Mailbox implements AutoCloseable {
     }
     void scan(boolean messages,boolean calls,boolean permitFull) throws Exception {
         progress.say("Checking Gmail folders…");
-        Set<String> visible=discover();
-        validateAndScan(messages,calls,permitFull,visible);
+        GmailFolders folders=discover();
+        int missing=LabelSetup.missing(folders,index,messages,calls);
+        if(missing!=0)throw new LabelSetup.Needed(missing);
+        validateAndScan(messages,calls,permitFull);
     }
     long epoch(){return selectedEpoch;}
     Response[] request(String command)throws Exception{
         beforeWrite.check();
         Response[] replies=p.command(command,null);
+        completePage(replies);
+        return replies;
+    }
+    private void completePage(Response[] replies)throws Exception{
         complete(replies);
         for(int i=0;i<replies.length;i++){
             Response r=replies[i];
@@ -101,46 +105,67 @@ final class Mailbox implements AutoCloseable {
                 (r instanceof IMAPResponse&&((IMAPResponse)r).keyEquals("FETCH")&&!(r instanceof FetchResponse)))
                 throw new Match.Stop("Gmail changed during the check. Try checking again.");
         }
-        return replies;
     }
     void checkStep(String text)throws Match.Stop{progress.say(text);}
     String[] coverageFolders()throws Exception{discover();return system.clone();}
-    private Set<String> discover()throws Exception{
-        selected="";
-        ListInfo[] list=p.list("","*");
-        Set<String> visible=new HashSet<>();
-        Arrays.fill(system,null);
-        for(ListInfo f:list){
-            if(!f.canOpen)continue;
-            visible.add(f.name);
-            for(int i=0;i<3;i++){
-                if(f.attrs!=null)for(String a:f.attrs)if(flags[i].equalsIgnoreCase(a))system[i]=f.name;
-                if(f.name.equals("[Gmail]/"+labels[i])||f.name.equals("[Google Mail]/"+labels[i]))system[i]=f.name;
-            }
-        }
-        if(Arrays.asList(system).contains(null))throw new Match.Stop("Show All Mail, Spam and Trash in Gmail’s IMAP label settings. Incomplete scan blocked.");
-        return visible;
+    private GmailFolders discover()throws Exception{
+        selected="";selectedEpoch=0;
+        GmailFolders folders=new GmailFolders(p.list("","*"));
+        System.arraycopy(folders.system,0,system,0,3);
+        return folders;
     }
-    private void validateAndScan(boolean messages,boolean calls,boolean permitFull,Set<String> visible)throws Exception{
-        if((messages&&!visible.contains("SMS"))||(calls&&!visible.contains("Call log")))
-            throw new Match.Stop("The selected archive labels must be visible in IMAP. Check SMS and Call log in the original Gmail account.");
-        // Reject Gmail's largest optional IMAP folder cap (10,000) or an empty replacement label.
-        int n=messages?p.examine("SMS").total:0, k=calls?p.examine("Call log").total:0;
-        if(messages&&n<=10000)
-            throw new Match.Stop("This beta needs over 10,000 items under SMS. Check Gmail’s IMAP folder size limits and account.");
-        if(calls&&k<1)
-            throw new Match.Stop("This beta needs an existing Call log with at least one item. Check Gmail or turn off calls.");
+
+    // Kept separate from scan(). No scheduled task or upload retry can create labels.
+    void setup(boolean sms,boolean calls,int approved,Guard consent)throws Exception{
+        consent.check();
+        int missing=LabelSetup.missing(discover(),index,sms,calls);
+        if(missing==0||missing!=approved)throw new Match.Stop("Gmail labels changed. Check for new items again.");
+        try{
+            if((approved&LabelSetup.TEXT)!=0){consent.check();p.create("SMS");}
+            if((approved&LabelSetup.CALLS)!=0){consent.check();p.create("Call log");}
+        }catch(CommandFailedException denied){
+            throw new Match.Stop("Gmail couldn’t create a label. Show existing labels in IMAP, then check again.");
+        }
+        consent.check();
+        if(LabelSetup.missing(discover(),index,sms,calls)!=0)
+            throw new Match.Stop("Check the new labels in Gmail and show them in IMAP before continuing.");
+    }
+
+    private int destinationCount(String label)throws Exception{
+        int count=GmailFolders.count(p.examine(label));
+        if(count==0&&index.populated(label))
+            throw new Match.Stop("The "+label+" label was populated and now looks empty. Check Gmail before continuing.");
+        return count;
+    }
+    private void validateAndScan(boolean messages,boolean calls,boolean permitFull)throws Exception{
+        int n=messages?destinationCount("SMS"):0, k=calls?destinationCount("Call log"):0;
         long found=0;
+        int all=0;
+        long emptyEpoch=0;
         for(int i=0;i<3;i++){
             String folder=system[i];
             MailboxInfo m=p.examine(folder);
-            if(i==0 && (m.total<=10000 || m.total<Math.max(n,k)))
-                throw new Match.Stop("All Mail needs over 10,000 items and must cover the selected labels. Check IMAP folder limits.");
-            if(i==0 && !permitFull && m.uidvalidity>0 && index.check(folder,m.uidvalidity).uid==0)
-                throw new MissingIndex(m.total);
-            found+=folder(folder,labels[i],m);
+            int count=GmailFolders.count(m);
+            if(i==0)all=count;
+            GmailFolders.checkLimit(count,all);
+            if(i==0){
+                if(all<Math.max(n,k))throw new Match.Stop("All Mail does not cover the selected labels. Check Gmail’s IMAP settings.");
+                Index.Check previous=index.check(folder,m.uidvalidity);
+                if(!previous.present&&!permitFull)throw new MissingIndex(all);
+                if(all==0){
+                    if(previous.uid!=0||previous.pos!=0||previous.recognized!=0)
+                        throw new Match.Stop("All Mail unexpectedly looks empty. Check the connected Gmail account and IMAP settings.");
+                    if(!previous.present)emptyEpoch=m.uidvalidity;
+                }
+            }
+            found+=folder(folder,GmailFolders.NAMES[i],m);
         }
         if(found<Math.max(n,k))throw new Match.Stop("Fewer backup headers than expected. Check Gmail visibility. No uploads allowed.");
+        // A zero UID records explicit scan consent for a genuinely empty mailbox.
+        // Store it only after every folder passes. It is never sent as an IMAP UID.
+        if(emptyEpoch!=0)index.page(system[0],emptyEpoch,0,0,0,Collections.emptyList());
+        if(n>0)index.rememberLabel("SMS");
+        if(k>0)index.rememberLabel("Call log");
         progress.say(String.format(Locale.US,"Gmail checked  ·  %,d backup headers found",found));
     }
     private long uid(int position) throws Exception {
@@ -160,8 +185,7 @@ final class Mailbox implements AutoCloseable {
         return lo;
     }
     long folder(String folder,String display,MailboxInfo m) throws Exception{
-        if(m.uidvalidity<=0||m.uidnext<=0||m.total<0||m.uidNotSticky)
-            throw new Match.Stop("Gmail did not provide stable message IDs. Scan stopped.");
+        GmailFolders.count(m);
         Index.Check mark=index.check(folder,m.uidvalidity);
         if(mark.uid>=m.uidnext)throw new Match.Stop("Unexpected mailbox ID change. Please check IMAP settings.");
         int start=next(mark,m.total),origin=start;
@@ -171,14 +195,14 @@ final class Mailbox implements AutoCloseable {
             Match.Range page=new Match.Range(start,m.total,1000);
             String fields=index.collectNames?FIELDS:FIELDS.replace(" X-SMSSYNC-TYPE X-ARCHIVE-NAMES FROM TO","");
             Response[] replies=p.fetch(page.a,page.b,fields);
-            complete(replies);
+            completePage(replies);
             int count=0;
             long first=0,last=mark.uid;
             List<Match.Stamp> rows=new ArrayList<>();
             for(Response r:replies)if(r instanceof FetchResponse){
                 FetchResponse f=(FetchResponse)r;
                 UID u=f.getItem(UID.class);
-                if(f.getNumber()!=page.a+count||u==null||u.uid<=last)
+                if(f.getNumber()!=page.a+count||f.getItemCount()!=2||u==null||u.uid<=last)
                     throw new Match.Stop("Gmail returned out-of-order data. Scan stopped.");
                 last=u.uid;
                 if(count++==0)first=last;
@@ -199,12 +223,16 @@ final class Mailbox implements AutoCloseable {
         Response end=responses[responses.length-1];
         p.handleResult(end);
         if(!end.isOK()||!end.isTagged())throw new Match.Stop("Gmail did not confirm the full request.");
-        for(Response r:responses)if(r.isBYE()||r.isNO()||r.isBAD()||(r instanceof IMAPResponse && ((IMAPResponse)r).keyEquals("EXPUNGE")))
-            throw new Retry("Gmail changed or interrupted the scan. Resume to recheck.");
+        for(int i=0;i<responses.length;i++){
+            Response r=responses[i];
+            if(r.isBYE()||r.isNO()||r.isBAD()||
+                    (r instanceof IMAPResponse&&(((IMAPResponse)r).keyEquals("EXPUNGE")||((IMAPResponse)r).keyEquals("VANISHED"))))
+                throw new Retry("Gmail changed or interrupted the scan. Resume to recheck.");
+        }
     }
     static Match.Stamp read(FetchResponse f) throws Exception{
         BODY b=f.getItem(BODY.class);
-        if(b==null || b.getByteArray()==null || b.getByteArray().getCount()<2)
+        if(b==null||!b.isHeader()||b.getOrigin()!=-1||b.getByteArray()==null||b.getByteArray().getCount()<2)
             throw new Match.Stop("Incomplete Gmail headers. Uploads blocked.");
         return Match.parse(b.getByteArrayInputStream(),-1);
     }
@@ -362,6 +390,7 @@ final class Mailbox implements AutoCloseable {
         receipt.stage(file);
         verify(Collections.singletonList(receipt));
         index.confirm(s);inFlight=false;
+        index.rememberLabel(destination(s));
         receipt.publish();
         return true;
     }

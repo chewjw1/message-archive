@@ -2,14 +2,14 @@
 
 # SMS Archive
 
-**4.0.0-beta01 · Android 9 and later · Source preview**
+**4.0.0-beta02 · Android 9 and later · Source preview**
 
-Keep an existing [SMS Backup+](https://github.com/jberkel/sms-backup-plus) archive going. Compare the messages on your phone with Gmail, review what’s missing and save the items you approve. Search a conversation across years, including photos and videos from old phones.
+Start a Gmail archive or continue an existing [SMS Backup+](https://github.com/jberkel/sms-backup-plus) archive. Compare the messages on your phone with Gmail, review what’s missing and save the items you approve. Search a conversation across years, including photos and videos from old phones.
 
 [Setup guide](docs/SETUP.md) · [Privacy](PRIVACY.md) · [Build and test](docs/TESTING.md) · [How matching works](docs/ARCHITECTURE.md) · [Changes](CHANGELOG.md)
 
 > [!IMPORTANT]
-> **Check your archive first.** This beta is for large, existing Gmail archives. All Mail must have more than 10,000 messages. To back up SMS or MMS, the `SMS` label also needs more than 10,000 messages. For calls, `Call log` needs at least one entry. These checks help catch incomplete IMAP results. Empty and smaller archives are unsupported.
+> **Turn off Gmail’s IMAP folder size limits before you start.** Empty and small archives work. Use `SMS` for texts and media, and `Call log` for calls. If you’re starting fresh, you can [create missing labels](docs/SETUP.md) after connecting. If you have an existing archive, show its labels in IMAP first. A count that could indicate a truncated mailbox stops the check.
 
 <p>
   <img src="docs/images/ready.png" width="31%" alt="Backup screen with a reviewed batch and backup button">
@@ -39,7 +39,7 @@ This is an independent fork. It installs separately from SMS Backup+ and earlier
    adb install -r app/build/outputs/apk/debug/app-debug.apk
    ```
 
-3. Start with a disposable test device and a qualifying test account. Follow the [first backup and verification guide](docs/SETUP.md). Do not delete originals based on a count or a matching timestamp.
+3. Start with a disposable test device and a dedicated test account. Follow the [first backup and verification guide](docs/SETUP.md). Do not delete originals based on a count or a matching timestamp.
 
 The repository contains source and synthetic tests. A public stable release still needs [device and mailbox validation](docs/TESTING.md). No production signing material is included.
 

@@ -129,7 +129,10 @@ public class InventoryScan39Test {
         wire.add(0,4);InventoryScan s=scan();s.headers(wire,wire.folders());
         assertFalse(s.phone(false));s.publish(false);
         assertFalse(read().phone);assertEquals(1,read().total.gmail);assertEquals(0,read().total.eligible);
-        assertThrows(Match.Stop.class,()->InventoryRun.validate(wire.folders()));
+        InventoryRun.validate(wire.folders());
+        Folder[] capped=wire.folders();
+        capped[0]=new Folder("All",1,25001,10000);
+        assertThrows(Match.Stop.class,()->InventoryRun.validate(capped));
     }
     @Test public void failedPublicationLeavesPreviousDataAndCanRestartTheJoin()throws Exception{
         wire.add(0,4);run();

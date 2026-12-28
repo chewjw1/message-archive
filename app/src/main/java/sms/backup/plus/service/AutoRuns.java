@@ -48,6 +48,35 @@ final class AutoRuns {
             prefs.edit().putString(KEY,row(Math.max(start,time),count,outcome)+old.substring(first.length())).commit();
         }
     }
+    // Read only the existing bounded history. This is a summary of observed
+    // attempts, never a claim that Android ran every scheduled check.
+    static String recent(SharedPreferences p,long now){
+        int attempts=0,complete=0,retries=0,interrupted=0,review=0;
+        long confirmed=0;
+        for(String raw:p.getString(KEY,"").split("\n")){
+            String[] v=raw.split(",");
+            if(v.length!=4)continue;
+            try{
+                long start=Long.parseLong(v[0]),end=Long.parseLong(v[1]);
+                int count=Integer.parseInt(v[2]);
+                Outcome outcome=Outcome.valueOf(v[3]);
+                if(start<=now-8*3600000L||start>now||count<0||end>now||
+                    (outcome==Outcome.START?end!=0:end<start))continue;
+                if(outcome==Outcome.START&&(attempts>0||!ArchiveWorker.inProgress))outcome=Outcome.STOP;
+                attempts++;
+                if(outcome==Outcome.OK)complete++;
+                if(outcome==Outcome.STOP)interrupted++;
+                if(outcome==Outcome.RETRY)retries++;
+                if(outcome==Outcome.CHECK)review++;
+                if(end>0)confirmed+=count;
+            }catch(IllegalArgumentException ignored){/* Never echo malformed rows. */}
+        }
+        String title="Last 8 hours"+(attempts==LIMIT?" · latest "+LIMIT+" attempts":"");
+        if(attempts==0)return title+"\nNo scheduled attempts recorded.";
+        return title+"\n"+complete+" of "+attempts+" completed  ·  "+confirmed+" uploads confirmed"+
+            (retries==0&&interrupted==0&&review==0?"":"\n"+retries+" retries queued  ·  "+
+                interrupted+" interrupted  ·  "+review+" need review");
+    }
     static String display(SharedPreferences p){
         StringBuilder report=new StringBuilder();
         DateFormat fmt=DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT);

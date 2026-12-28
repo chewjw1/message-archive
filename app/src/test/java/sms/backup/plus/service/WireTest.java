@@ -61,19 +61,19 @@ public class WireTest {
     }
     @Test public void cappedSmsFolderBlocksUploads()throws Exception{
         Session s=new Session();
-        try(Index idx=new Index(RuntimeEnvironment.getApplication(),EMAIL);Mailbox b=new Mailbox(s.protocol(flags()+examine(1,10000)),idx,now->{})){
+        try(Index idx=new Index(RuntimeEnvironment.getApplication(),EMAIL);Mailbox b=new Mailbox(s.protocol(flags()+examine(1,10000)+examine(2,10000)),idx,now->{})){
             Match.Stop stop=assertThrows(Match.Stop.class,()->b.scan(true,false));
             assertTrue(stop.getMessage().contains("folder size"));
             assertFalse(s.sent().contains("APPEND"));
         }
     }
-    @Test public void betaRejectsSmallOrEmptyLabelsBeforeScanningOrWriting()throws Exception{
+    @Test public void smallOrEmptyLabelsStillNeedPermissionToScan()throws Exception{
         for(boolean calls:new boolean[]{false,true}){
             Session s=new Session();
             try(Index idx=new Index(RuntimeEnvironment.getApplication(),EMAIL);
-                Mailbox b=new Mailbox(s.protocol(flags()+examine(1,calls?0:42)),idx,now->{})){
-                Match.Stop stop=assertThrows(Match.Stop.class,()->b.scan(!calls,calls,true));
-                assertTrue(stop.getMessage(),stop.getMessage().contains(calls?"Call log":"10,000"));
+                Mailbox b=new Mailbox(s.protocol(flags()+examine(1,calls?0:42)+examine(2,99)),idx,now->{})){
+                Mailbox.MissingIndex stop=assertThrows(Mailbox.MissingIndex.class,()->b.scan(!calls,calls));
+                assertTrue(stop.getMessage(),stop.getMessage().contains("99 emails"));
                 assertFalse(s.sent().contains("APPEND"));
                 assertFalse(s.sent().contains("FETCH"));
             }

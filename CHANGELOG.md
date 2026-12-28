@@ -1,5 +1,12 @@
 # Changes
 
+## 4.0.0-beta02
+
+- Start with an empty Gmail account or a small archive. Create missing labels only after confirming the account and exact label names. Routine checks remain read-only.
+- Remember a completed empty scan so a first upload can proceed after approval. Stop on ambiguous IMAP limits, unexpected empty destinations, broken header pages or unstable folder identifiers.
+- See an eight-hour summary in **Settings → Automatic backups → Recent activity**. It uses the existing 12-attempt local history.
+- Exercise lost first confirmations, an eight-hour simulated interruption, queue reopening, label consent and duplicate checks. [Overnight testing on physical phones](docs/TESTING.md) is still open.
+
 ## 4.0.0-beta01
 
 First source beta of SMS Archive. This independent fork targets existing large SMS Backup+ archives in Gmail. Its application ID and signing process are separate from earlier private installations.

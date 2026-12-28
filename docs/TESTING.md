@@ -38,17 +38,28 @@ The tests use local databases, scripted IMAP, simulated Android providers and in
 | Focus | Examples in the test suite |
 | --- | --- |
 | Upgrade and resume | `Upgrade312Test`, `Backfill36Test`, `IndexCopyTest` |
+| First backup, label consent and interrupted first upload | `SmallArchiveTest`, `LabelSetupTest` |
 | Mailbox limits and receipts | `WireTest`, `Mailbox382Test`, `Integrity38Test` |
 | Interruptions and schedules | `Reliability318Test`, `Scheduled319Test`, `Pipeline382Test` |
 | Account boundaries and caches | `Privacy315Test`, `Privacy318Test`, `PublicReadinessProbeTest` |
 | Browse, filters and completion UI | `Media3172Test`, `FilterFlowTest`, `Design38Test` |
+
+## Overnight device check
+
+Use a spare phone, a dedicated test mailbox and synthetic messages. Leave other backup apps for the account paused. Keep any exported test results private.
+
+1. Start with an empty archive. Cancel label creation once and check Gmail. Approve only the missing labels and run the initial scan. Confirm Gmail contains no new messages until you approve a backup.
+2. Back up a known sample, check each Gmail copy and repeat the scan twice. In **Settings → Automatic backups**, select **Hourly** and enable it. Record the start time. Scheduled backups consider new items, so add distinct test texts and media after enabling.
+3. Leave the phone on unmetered Wi-Fi with sufficient battery and the screen off. Interrupt the network during one attempt, restore it, then reboot and unlock the phone. Leave the app closed for the remainder of an eight-hour window.
+4. Open **Settings → Automatic backups → Recent activity**. The first section summarizes attempts started in the past eight hours, bounded to the latest 12. Review individual timestamps and any gaps. Android can defer scheduled work. Zero attempts is inconclusive.
+5. Independently reconcile each test item with Gmail, including attachments and any uncertain uploads. Repeat the comparison after a fresh check. Any duplicate, unexplained omission or abandoned pending write fails the test. Disable the test schedule after recording the result.
 
 ## Required field work before stable release
 
 The following checks are **open**. A simulated night, a local debug build and a scripted mailbox are insufficient to mark them complete.
 
 - [ ] On two actual Android phones, including a device with aggressive background restrictions, verify first launch, denial and revocation of each permission, readable progress, large fonts, screen reader labels, narrow layouts and light/dark mode.
-- [ ] With a dedicated qualifying Gmail test archive, compare known SMS, text-only MMS, group replies, a photo, video, call, filtered code and two different same-second messages. Check individual headers, direction, times, participants and attachment bytes. Re-run twice. Require zero unexplained additions and a reason for every hold. Verify smaller and capped mailboxes stop before writes.
+- [ ] With a dedicated Gmail test archive, compare known SMS, text-only MMS, group replies, a photo, video, call, filtered code and two different same-second messages. Check individual headers, direction, times, participants and attachment bytes. Re-run twice. Require zero unexplained additions and a reason for every hold. Verify small and empty archives work, each possible folder cap stops uploads and a disappearing populated label blocks new writes.
 - [ ] Run overnight with the screen off. Interrupt Wi-Fi, change networks, reboot and resume. Verify each uncertain append is reconciled before another attempt. Compare **Recent activity** against independent mailbox counts.
 - [ ] Upgrade two signed builds with the same beta package and certificate over a paused queue. Confirm index checkpoints, coverage, pending rows, schedule and filter choices. Restore a test index into an empty installation, reject a different account and verify a changed mailbox forces a check.
 - [ ] Revoke an app password, simulate low storage, disconnect and switch accounts. Verify previous thumbnails, offline messages, temporary files and queries do not surface in the new account. Check offline mode and background data choices.
