@@ -17,7 +17,7 @@
    **New archive** — Start with an empty mailbox or any amount of existing mail. You can [create the labels in Gmail](https://support.google.com/mail/answer/118708) or use the confirmation in the app after connecting. You only need labels for selected sources.
 
 3. Verify that you can create a dedicated [Google app password](https://support.google.com/accounts/answer/185833?hl=en). This requires 2-Step Verification. Some accounts cannot use app passwords. This build has no alternative login. Never enter your usual Google password.
-4. [Build and install](TESTING.md) from a reviewed checkout. A debug APK is for a test device. Different app IDs and different signing keys do not share private storage. Installing this beta leaves an older app in place with its own saved work.
+4. Install the [signed beta](https://github.com/chewjw1/message-archive/releases/tag/v4.0.0-beta02) by opening `SMS-Archive-4.0.0-beta02.apk` on your phone. If you use the ZIP, extract it first. You can also [build from source](TESTING.md). Different app IDs and different signing keys do not share private storage. Installing this beta leaves an older app in place with its own saved work.
 
 ## Choose what leaves the phone
 

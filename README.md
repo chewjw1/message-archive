@@ -2,7 +2,9 @@
 
 # SMS Archive
 
-**4.0.0-beta02 · Android 9 and later · Source preview**
+**4.0.0-beta02 · Android 9 and later · Prerelease**
+
+[**Download the signed APK**](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-beta02/SMS-Archive-4.0.0-beta02.apk) · [ZIP with the same APK](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-beta02/SMS-Archive-4.0.0-beta02.zip) · [Release notes and checksums](https://github.com/chewjw1/message-archive/releases/tag/v4.0.0-beta02)
 
 Start a Gmail archive or continue an existing [SMS Backup+](https://github.com/jberkel/sms-backup-plus) archive. Compare the messages on your phone with Gmail, review what’s missing and save the items you approve. Search a conversation across years, including photos and videos from old phones.
 
@@ -32,14 +34,17 @@ RCS coverage varies by phone and messaging app. A conversation may appear as MMS
 This is an independent fork. It installs separately from SMS Backup+ and earlier private builds. Their local index, filters, coverage and pending work stay with those installations. **Pause other backup apps for the same Gmail account before writing.** Keep an independent copy of anything irreplaceable.
 
 1. Read the [account and permission requirements](docs/SETUP.md). Gmail access uses a Google app password with broad account access. Backups are readable in Gmail.
-2. Build from a reviewed checkout with JDK 17 and Android SDK 35. No signing secrets are required for a local debug build.
+2. Install the [signed APK](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-beta02/SMS-Archive-4.0.0-beta02.apk). If you downloaded the ZIP, extract it and open the APK. The separate GitHub “Source code” archives are for developers.
+3. Start with a spare phone and a dedicated test account. Follow the [first backup and verification guide](docs/SETUP.md). Do not delete originals based on a count or a matching timestamp.
 
-   ```sh
-   ./gradlew :app:assembleDebug
-   adb install -r app/build/outputs/apk/debug/app-debug.apk
-   ```
+## Build from source
 
-3. Start with a disposable test device and a dedicated test account. Follow the [first backup and verification guide](docs/SETUP.md). Do not delete originals based on a count or a matching timestamp.
+Use a reviewed checkout with JDK 17 and Android SDK 35. No signing secrets are required for a local debug build.
+
+```sh
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
 
 The repository contains source and synthetic tests. A public stable release still needs [device and mailbox validation](docs/TESTING.md). No production signing material is included.
 
