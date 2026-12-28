@@ -4,7 +4,7 @@
 
 ## Reproduce the build
 
-Use JDK 17, Python 3.9 or later, Android SDK Platform 35, Android Build Tools 34.0.0 and 35.0.0, and platform-tools for device installation. Set `ANDROID_HOME` or use an untracked `local.properties` with `sdk.dir`. Use the included Gradle 8.7 wrapper. The distribution checksum is pinned in the wrapper properties. The first build downloads artifacts from Google Maven, Maven Central, JitPack and Gradle. Robolectric also downloads Android runtimes.
+Use JDK 17, Python 3.9 or later, Android SDK Platform 35, Android Build Tools 34.0.0 and 35.0.0, and platform-tools for device installation. Set `ANDROID_HOME` or use an untracked `local.properties` with `sdk.dir`. Use the included Gradle 8.7 wrapper. The distribution checksum is pinned in the wrapper properties. The first build downloads artifacts from Google Maven, Maven Central, JitPack and Gradle. Robolectric also downloads Android runtimes. On GitHub, the workflow checks the SHA-256 hashes of the Android 10 and 15 test runtimes from Google’s Maven Central mirror or Maven Central before using them. If both sources are unavailable, the job stops before running tests.
 
 On Linux or macOS, run the following from the repository root.
 
