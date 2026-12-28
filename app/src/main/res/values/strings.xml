@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="media_row_date" translatable="false">%1$s  ·  %2$s</string>
+    <string name="media_checking" translatable="false">Finding media…</string>
+    <string name="media_updated" translatable="false">The conversation changed.</string>
+    <string name="local_erase_understand">I understand this cannot be undone.</string>
+    <string name="app_name" translatable="false">SMS Archive</string>
+    <string name="ui_sync_button_label_canceling">Stopping</string>
+    <string name="call_incoming">incoming call</string>
+    <string name="call_outgoing">outgoing call</string>
+    <string name="call_missed">missed call</string>
+    <string name="call_rejected">incoming call, rejected</string>
+    <string name="call_voicemail">incoming call, voicemail</string>
+    <string name="call_blocked">blocked call</string>
+    <string name="call_answered_externally">answered externally</string>
+    <string name="call_missed_text">Missed call from %1$s</string>
+    <string name="call_incoming_text">Call from %1$s</string>
+    <string name="call_outgoing_text">Called %1$s</string>
+    <string name="call_rejected_text">Rejected call from %1$s</string>
+    <string name="call_voicemail_text">Call from %1$s (voicemail)</string>
+    <string name="call_blocked_text">Blocked call from %1$s</string>
+    <string name="call_answered_externally_text">Call from %1$s (answered externally)</string>
+    <string name="call_number_field">Number: %1$s</string>
+    <string name="call_duration_field">Duration: %1$s</string>
+    <string name="sms_with_field">SMS with %1$s</string>
+    <string name="mms_with_field" translatable="false">@string/sms_with_field</string>
+    <string name="call_with_field">Call with %1$s</string>
+    <string name="everybody">Everybody</string>
+    <string name="sms">SMS</string>
+    <string name="mms">MMS</string>
+    <string name="calllog">Call log</string>
+    <string name="private_filter_profile" translatable="false">Automatic filters  ·  %1$s</string>
+    <string name="prepare_photo_previews">Prepare previews while charging on unmetered Wi-Fi</string>
+</resources>

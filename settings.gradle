@@ -1,0 +1,3 @@
+// Modified for SMS Backup+ Private 1, including selected upstream Android compatibility fixes. See CHANGELOG.md.
+rootProject.name = 'SMS Archive'
+include ':app'

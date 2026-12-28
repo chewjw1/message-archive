@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">Arrêt</string>
+    <string name="call_incoming">appel entrant</string>
+    <string name="call_outgoing">appel sortant</string>
+    <string name="call_missed">appel raté</string>
+    <string name="call_missed_text">Appel raté de %1$s</string>
+    <string name="call_incoming_text">Appel de %1$s</string>
+    <string name="call_outgoing_text">Appel à %1$s</string>
+    <string name="call_blocked">appel bloqué</string>
+    <string name="call_blocked_text">Appel bloqué de %1$s</string>
+    <string name="call_number_field">Numéro : %1$s</string>
+    <string name="call_duration_field">Durée : %1$s</string>
+    <string name="sms_with_field">SMS avec %1$s</string>
+    <string name="call_with_field">Appel avec %1$s</string>
+    <string name="everybody">Tout le monde</string>
+    <string name="sms">SMS</string>
+    <string name="mms">MMS</string>
+    <string name="calllog">Journal d\'appels</string>
+    <string name="call_rejected">appel entrant, refusé</string>
+    <string name="call_voicemail">appel entrant, messagerie vocale</string>
+    <string name="call_rejected_text">Appel refusé de %1$s</string>
+    <string name="call_voicemail_text">Appel de %1$s (messagerie vocale)</string>
+</resources>

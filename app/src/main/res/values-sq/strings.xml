@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">Duke Ndaluar</string>
+    <string name="call_incoming">thirrje hyrëse</string>
+    <string name="call_outgoing">thirrje dalëse</string>
+    <string name="call_missed">thirrje e humbur</string>
+    <string name="call_missed_text">Thirrje e humbur nga %1$s</string>
+    <string name="call_incoming_text">Thirrje nga %1$s</string>
+    <string name="call_outgoing_text">E thirrur %1$s</string>
+    <string name="call_blocked">thirrje e bllokuar</string>
+    <string name="call_blocked_text">Thirrje e bllokuar nga %1$s</string>
+    <string name="call_number_field">Numri: %1$s</string>
+    <string name="call_duration_field">Kohëzgjatja: %1$s</string>
+    <string name="sms_with_field">SMS me %1$s</string>
+    <string name="call_with_field">Thirrje me %1$s</string>
+    <string name="everybody">Cilido</string>
+    <string name="sms">SMS</string>
+    <string name="mms">MMS</string>
+    <string name="calllog">Ditari i thirrjeve</string>
+</resources>

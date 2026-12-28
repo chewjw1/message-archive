@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">Interrompendo</string>
+    <string name="call_incoming">Chamada recebida</string>
+    <string name="call_outgoing">Chamada efectuada</string>
+    <string name="call_missed">Chamada não atendida</string>
+    <string name="call_missed_text">Chamada não atendida de %1$s</string>
+    <string name="call_incoming_text">Chamada de %1$s</string>
+    <string name="call_outgoing_text">Chamada para %1$s</string>
+    <string name="call_blocked">Chamada bloqueada</string>
+    <string name="call_blocked_text">Chamada bloqueada de %1$s</string>
+    <string name="call_number_field">Número: %1$s</string>
+    <string name="call_duration_field">Duração: %1$s</string>
+    <string name="sms_with_field">SMS com %1$s</string>
+    <string name="call_with_field">Chamada com %1$s</string>
+    <string name="everybody">Todos</string>
+    <string name="call_rejected">Chamada recebida, rejeitada</string>
+    <string name="call_voicemail">Chamada recebida, voice mail</string>
+    <string name="call_rejected_text">Chamada rejeitada de %1$s</string>
+    <string name="call_voicemail_text">Chamada de %1$s (voice mail)</string>
+</resources>

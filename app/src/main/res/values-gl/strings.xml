@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">Detendo</string>
+    <string name="call_incoming">chamada entrante</string>
+    <string name="call_outgoing">chamada saínte</string>
+    <string name="call_missed">chamada perdida</string>
+    <string name="call_rejected">chamada entrante, rexeitada</string>
+    <string name="call_voicemail">chamada entrante, correo de voz</string>
+    <string name="call_missed_text">Chamada perdida de %1$s</string>
+    <string name="call_incoming_text">Chamada de %1$s</string>
+    <string name="call_outgoing_text">Chamada a %1$s</string>
+    <string name="call_rejected_text">Chamada rexeitada de %1$s</string>
+    <string name="call_voicemail_text">Chamada de %1$s (correo de voz)</string>
+    <string name="call_blocked">chamada bloqueada</string>
+    <string name="call_blocked_text">Chamada bloqueada de %1$s</string>
+    <string name="call_number_field">Número: %1$s</string>
+    <string name="call_duration_field">Duración: %1$s</string>
+    <string name="sms_with_field">SMS con %1$s</string>
+    <string name="call_with_field">Conversa con %1$s</string>
+    <string name="everybody">Todos</string>
+    <string name="sms">SMS</string>
+    <string name="mms">MMS</string>
+    <string name="calllog">Historial de chamadas</string>
+</resources>

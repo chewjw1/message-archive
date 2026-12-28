@@ -1,0 +1,11 @@
+<!-- SMS Backup+ Private 3.8.1. Shared speech bubble and archive tray. Apache-2.0. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="31dp" android:height="31dp"
+    android:viewportWidth="54" android:viewportHeight="54">
+    <group android:translateX="2" android:translateY="2">
+        <path android:fillColor="@color/archive_bubble" android:fillType="evenOdd"
+            android:pathData="M8 0 H42 C46.42 0 50 3.58 50 8 V19.65 C50 24.07 46.42 27.65 42 27.65 H14.6 L8.05 31.7 Q6.55 32.86 6.7 31 L7.02 27.59 C3.07 27.11 0 23.75 0 19.65 V8 C0 3.58 3.58 0 8 0 Z M10.25 11.35 H39.75 A2.5 2.5 0 0 1 39.75 16.35 H10.25 A2.5 2.5 0 0 1 10.25 11.35 Z"/>
+        <path android:fillColor="@color/archive_drawer"
+            android:pathData="M0 35.5 H18.55 C19.2 38.47 21.74 40.58 25 40.58 C28.26 40.58 30.8 38.47 31.45 35.5 H50 V42.85 C50 46.8 46.8 50 42.85 50 H7.15 C3.2 50 0 46.8 0 42.85 Z"/>
+    </group>
+</vector>

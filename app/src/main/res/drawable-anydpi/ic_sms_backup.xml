@@ -1,0 +1,6 @@
+<!-- Modified for SMS Backup+ Private 1, including selected upstream Android compatibility fixes. See CHANGELOG.md. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/private_navy"/>
+    <foreground android:drawable="@drawable/ic_archive_mark"/>
+    <monochrome android:drawable="@drawable/ic_archive_mono"/>
+</adaptive-icon>

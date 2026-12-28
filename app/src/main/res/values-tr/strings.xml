@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">Durduruluyor</string>
+    <string name="call_incoming">gelen çağrı</string>
+    <string name="call_outgoing">giden çağrı</string>
+    <string name="call_missed">cevapsız çağrı</string>
+    <string name="call_rejected">reddedilen çağrı</string>
+    <string name="call_voicemail">sesli mesaj</string>
+    <string name="call_missed_text">Şu kişiden cevapsız çağrı: %1$s</string>
+    <string name="call_incoming_text">Şu kişiden çağrı: %1$s</string>
+    <string name="call_outgoing_text">Arayan: %1$s</string>
+    <string name="call_rejected_text">Şu kişiden reddedilmiş çağrı: %1$s</string>
+    <string name="call_voicemail_text">Şu kişiden sesli mesaj: %1$s </string>
+    <string name="call_blocked">engellenen çağrı</string>
+    <string name="call_blocked_text">Şu kişiden engellenen çağrı: %1$s</string>
+    <string name="call_number_field">Numara: %1$s</string>
+    <string name="call_duration_field">Süre: %1$s</string>
+    <string name="sms_with_field">%1$s ile SMS</string>
+    <string name="call_with_field">%1$s ile çağrı</string>
+    <string name="everybody">Herkes</string>
+    <string name="sms">SMS</string>
+    <string name="mms">MMS</string>
+    <string name="calllog">Çağrı günlüğü</string>
+</resources>

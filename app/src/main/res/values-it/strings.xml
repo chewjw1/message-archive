@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">Interruzione in corso</string>
+    <string name="call_incoming">Chiamata in arrivo</string>
+    <string name="call_outgoing">Chiamata in uscita</string>
+    <string name="call_missed">Chiamata senza risposta</string>
+    <string name="call_missed_text">Chiamata senza risposta da %1$s</string>
+    <string name="call_incoming_text">Chiamata da %1$s</string>
+    <string name="call_outgoing_text">Chiamato %1$s</string>
+    <string name="call_blocked">chiamata bloccata</string>
+    <string name="call_blocked_text">Chiamata bloccata da %1$s</string>
+    <string name="call_number_field">Numero: %1$s</string>
+    <string name="call_duration_field">Durata: %1$s</string>
+    <string name="sms_with_field">SMS con %1$s</string>
+    <string name="call_with_field">Chiamata con %1$s</string>
+    <string name="everybody">Tutti</string>
+    <string name="sms">SMS</string>
+    <string name="mms">MMS</string>
+    <string name="calllog">Registro chiamate</string>
+</resources>

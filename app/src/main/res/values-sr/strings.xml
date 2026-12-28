@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">Заустављање</string>
+    <string name="call_incoming">долазни позиви</string>
+    <string name="call_outgoing">одлазни позиви</string>
+    <string name="call_missed">пропуштени позиви</string>
+    <string name="call_missed_text">Пропуштен позив од %1$s</string>
+    <string name="call_incoming_text">Позив од %1$s</string>
+    <string name="call_outgoing_text">Позван/а %1$s</string>
+    <string name="call_blocked">блокирани позив</string>
+    <string name="call_blocked_text">Блокиран позив од %1$s</string>
+    <string name="call_number_field">Број: %1$s</string>
+    <string name="call_duration_field">Трајање: %1$s</string>
+    <string name="sms_with_field">Преписка са %1$s</string>
+    <string name="call_with_field">Разговор са %1$s</string>
+    <string name="everybody">Сви</string>
+    <string name="sms">СМС</string>
+    <string name="mms">ММС</string>
+    <string name="calllog">Евиденција позива</string>
+</resources>

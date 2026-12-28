@@ -1,0 +1,57 @@
+# Build, test and release
+
+[Setup](SETUP.md) · [Architecture](ARCHITECTURE.md) · [Security](../SECURITY.md)
+
+## Reproduce the build
+
+Use JDK 17, Python 3.9 or later, Android SDK Platform 35, Android Build Tools 34.0.0 and 35.0.0, and platform-tools for device installation. Set `ANDROID_HOME` or use an untracked `local.properties` with `sdk.dir`. Use the included Gradle 8.7 wrapper. The distribution checksum is pinned in the wrapper properties. The first build downloads artifacts from Google Maven, Maven Central, JitPack and Gradle. Robolectric also downloads Android runtimes.
+
+On Linux or macOS, run the following from the repository root.
+
+```sh
+./gradlew --version
+python3 tools/check-release.py --staged
+./tools/test-android.sh
+```
+
+The source check reads the Git index, including tracked files in a clean clone. For a downloaded source ZIP, run `python3 tools/check-release.py /path/to/source.zip` instead. On Windows use a Bash environment or run the Gradle tasks in [the script](../tools/test-android.sh) with `gradlew.bat`.
+
+| Build | ID | Use |
+| --- | --- | --- |
+| Debug | `org.smsarchive.android.debug` | Locally debug-signed. Install only on a test device. |
+| Release | `org.smsarchive.android` | Unsigned. No release keystore or credentials required to compile. |
+
+Install a local debug build with Android platform-tools and a test device you control.
+
+```sh
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+If a signature mismatch occurs, stop. Do not uninstall an older app or clear its storage to make the test work. A fresh package cannot access that other app’s data.
+
+## Automated coverage
+
+The [workflow](../.github/workflows/android.yml) checks the tracked snapshot, Android permissions and local privacy rules. It builds both variants, runs release lint and runs the JVM suite. The result checker rejects skipped, missing or failing tests and unexpected package IDs. Configured lint exclusions remain visible in [app/lint.xml](../app/lint.xml). Passing these checks does not establish device reliability or verify Gmail delivery.
+
+The tests use local databases, scripted IMAP, simulated Android providers and invented contacts. No Google password, personal device or production mailbox belongs in CI.
+
+| Focus | Examples in the test suite |
+| --- | --- |
+| Upgrade and resume | `Upgrade312Test`, `Backfill36Test`, `IndexCopyTest` |
+| Mailbox limits and receipts | `WireTest`, `Mailbox382Test`, `Integrity38Test` |
+| Interruptions and schedules | `Reliability318Test`, `Scheduled319Test`, `Pipeline382Test` |
+| Account boundaries and caches | `Privacy315Test`, `Privacy318Test`, `PublicReadinessProbeTest` |
+| Browse, filters and completion UI | `Media3172Test`, `FilterFlowTest`, `Design38Test` |
+
+## Required field work before stable release
+
+The following checks are **open**. A simulated night, a local debug build and a scripted mailbox are insufficient to mark them complete.
+
+- [ ] On two actual Android phones, including a device with aggressive background restrictions, verify first launch, denial and revocation of each permission, readable progress, large fonts, screen reader labels, narrow layouts and light/dark mode.
+- [ ] With a dedicated qualifying Gmail test archive, compare known SMS, text-only MMS, group replies, a photo, video, call, filtered code and two different same-second messages. Check individual headers, direction, times, participants and attachment bytes. Re-run twice. Require zero unexplained additions and a reason for every hold. Verify smaller and capped mailboxes stop before writes.
+- [ ] Run overnight with the screen off. Interrupt Wi-Fi, change networks, reboot and resume. Verify each uncertain append is reconciled before another attempt. Compare **Recent activity** against independent mailbox counts.
+- [ ] Upgrade two signed builds with the same beta package and certificate over a paused queue. Confirm index checkpoints, coverage, pending rows, schedule and filter choices. Restore a test index into an empty installation, reject a different account and verify a changed mailbox forces a check.
+- [ ] Revoke an app password, simulate low storage, disconnect and switch accounts. Verify previous thumbnails, offline messages, temporary files and queries do not surface in the new account. Check offline mode and background data choices.
+- [ ] Review all dependency licenses and security updates, inherited lint exclusions and supported Android versions. Verify private reporting, release signing custody, the exact commit and published checksums before distributing signed builds.
+
+Record the commit, device family, Android version, synthetic test set, counts before and after, expected result and actual result. Keep credentials, raw messages and personal identifiers out of the record. Block stable distribution on a silent loss, duplicate write, incorrect confirmation or cross-account disclosure.

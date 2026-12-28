@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">Leállítás</string>
+    <string name="call_incoming">bejövő hívás</string>
+    <string name="call_outgoing">kimenő hívás</string>
+    <string name="call_missed">nem fogadott hívás</string>
+    <string name="call_missed_text">Nem fogadott hívás: %1$s</string>
+    <string name="call_incoming_text">Bejövő hívás: %1$s</string>
+    <string name="call_outgoing_text">Kimenő hívás: %1$s</string>
+    <string name="call_blocked">blokkolt hívás</string>
+    <string name="call_blocked_text">Blokkolt hívás: %1$s</string>
+    <string name="call_number_field">Telefonszám: %1$s</string>
+    <string name="call_duration_field">Hossz: %1$s</string>
+    <string name="sms_with_field">SMS: %1$s</string>
+    <string name="call_with_field">Hívás: %1$s</string>
+    <string name="everybody">Mindenki</string>
+    <string name="sms">SMS</string>
+    <string name="mms">MMS</string>
+    <string name="calllog">hívásnapló</string>
+</resources>

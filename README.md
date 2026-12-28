@@ -1,2 +1,50 @@
-# message-archive
-SMS Archive 4.0 beta for Android. Review, back up and browse SMS, MMS and call history in existing large Gmail archives. An independent fork of SMS Backup+.
+<img src="brand/SMS-Backup-Logo.svg" width="68" alt="">
+
+# SMS Archive
+
+**4.0.0-beta01 · Android 9 and later · Source preview**
+
+Keep an existing [SMS Backup+](https://github.com/jberkel/sms-backup-plus) archive going. Compare the messages on your phone with Gmail, review what’s missing and save the items you approve. Search a conversation across years, including photos and videos from old phones.
+
+[Setup guide](docs/SETUP.md) · [Privacy](PRIVACY.md) · [Build and test](docs/TESTING.md) · [How matching works](docs/ARCHITECTURE.md) · [Changes](CHANGELOG.md)
+
+> [!IMPORTANT]
+> **Check your archive first.** This beta is for large, existing Gmail archives. All Mail must have more than 10,000 messages. To back up SMS or MMS, the `SMS` label also needs more than 10,000 messages. For calls, `Call log` needs at least one entry. These checks help catch incomplete IMAP results. Empty and smaller archives are unsupported.
+
+<p>
+  <img src="docs/images/ready.png" width="31%" alt="Backup screen with a reviewed batch and backup button">
+  <img src="docs/images/browse.png" width="31%" alt="Conversation list with search and a year filter">
+  <img src="docs/images/settings.png" width="31%" alt="Settings for sources, scheduling and filters">
+</p>
+
+*Screens use fictional test data.*
+
+## What you can do
+
+- **Back up** Android-visible SMS, MMS and supported attachments, plus optional call history. Try up to ten items first, pause a larger batch and resume it later. Automatic backups start off.
+- **Browse** by person, group, year or media type. Inspect older copies even if the original phone is gone. Coverage depends on recognized Gmail headers.
+- **Check the result.** The app separates new Gmail confirmations from existing matches and items that need review. Two distinct texts sent in the same second can require manual checking.
+
+RCS coverage varies by phone and messaging app. A conversation may appear as MMS or be absent. This build does not import WhatsApp, LINE or textPlus. Recovery checks are read-only. The app cannot write messages back to your phone.
+
+## Try the beta
+
+This is an independent fork. It installs separately from SMS Backup+ and earlier private builds. Their local index, filters, coverage and pending work stay with those installations. **Pause other backup apps for the same Gmail account before writing.** Keep an independent copy of anything irreplaceable.
+
+1. Read the [account and permission requirements](docs/SETUP.md). Gmail access uses a Google app password with broad account access. Backups are readable in Gmail.
+2. Build from a reviewed checkout with JDK 17 and Android SDK 35. No signing secrets are required for a local debug build.
+
+   ```sh
+   ./gradlew :app:assembleDebug
+   adb install -r app/build/outputs/apk/debug/app-debug.apk
+   ```
+
+3. Start with a disposable test device and a qualifying test account. Follow the [first backup and verification guide](docs/SETUP.md). Do not delete originals based on a count or a matching timestamp.
+
+The repository contains source and synthetic tests. A public stable release still needs [device and mailbox validation](docs/TESTING.md). No production signing material is included.
+
+## Contributing
+
+See [how to contribute](CONTRIBUTING.md) and [how to report a security issue privately](SECURITY.md). Keep personal messages, addresses, exports, tokens and logs out of issues and pull requests.
+
+Based on [SMS Backup+ 1.6.0-BETA9](https://github.com/jberkel/sms-backup-plus/tree/fd33c3209c80598632d0323237fc86fa4ffea710) by Jan Berkel and contributors. This project is maintained separately. See the [Apache 2.0 license](LICENSE) and [notices](NOTICE).

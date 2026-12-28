@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">Зупинка</string>
+    <string name="call_incoming">вхідний виклик</string>
+    <string name="call_outgoing">вихідий виклик</string>
+    <string name="call_missed">пропущений виклик</string>
+    <string name="call_missed_text">пропущений виклик від %1$s</string>
+    <string name="call_incoming_text">Виклик від %1$s</string>
+    <string name="call_outgoing_text">Викликається %1$s</string>
+    <string name="call_blocked">заблокований виклик</string>
+    <string name="call_blocked_text">Заблокований виклик від %1$s</string>
+    <string name="call_number_field">Номер: %1$s</string>
+    <string name="call_duration_field">Тривалість: %1$s</string>
+    <string name="sms_with_field">SMS з %1$s</string>
+    <string name="call_with_field">Виклик з %1$s</string>
+    <string name="everybody">Всі</string>
+    <string name="sms">SMS</string>
+    <string name="mms">MMS</string>
+    <string name="calllog">Журнал викликів</string>
+</resources>

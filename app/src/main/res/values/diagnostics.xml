@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <string name="unmetered_only">"Unmetered networks only"</string>
+    <string name="use_prior_names">"Use names from older backups"</string>
+    <string name="index_status">"%1$s%2$s"</string>
+    <string name="index_unreadable">"Could not read the index. Keep app data intact."</string>
+    <string name="index_keep_open">"Keep this screen open…"</string>
+    <string name="cancel_check">"Cancelling…"</string>
+    <string name="sms_access_state">"SMS access   ·   %1$s"</string>
+    <string name="restricted_access_state">"Restricted messages   ·   %1$s"</string>
+    <string name="check_baseline">"%1$s\nOnly messages through this date count toward the change."</string>
+    <string name="check_range">"%1$s%2$s"</string>
+    <string name="checking_now">"Checking…"</string>
+    <string name="diagnostic_answer">"\n%1$s\n%2$s"</string>
+    <string name="check_interrupted">"Check interrupted. Try again."</string>
+    <string name="check_cancelled">"Cancelled. Earlier counts are unchanged."</string>
+    <string name="sms_permission_changed">"SMS permission changed. Check access and try again."</string>
+    <string name="check_access_changed">"Access changed mid-scan. Please run again."</string>
+    <string name="access_yes">"Granted"</string>
+    <string name="access_no">"Needed"</string>
+    <string name="previous_access">"\nPrevious access settings. Scan again."</string>
+</resources>

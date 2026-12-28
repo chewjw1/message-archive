@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">正在停止</string>
+    <string name="call_incoming">来电</string>
+    <string name="call_outgoing">去电</string>
+    <string name="call_missed">未接来电</string>
+    <string name="call_rejected">来电，已拒接</string>
+    <string name="call_voicemail">来电，语音邮件</string>
+    <string name="call_missed_text">自 %1$s 的未接来电</string>
+    <string name="call_incoming_text">自 %1$s 的来电</string>
+    <string name="call_outgoing_text">至 %1$s 的去电</string>
+    <string name="call_rejected_text">自 %1$s 的拒接来电</string>
+    <string name="call_voicemail_text">自 %1$s 的来电（语音邮件）</string>
+    <string name="call_blocked">已拦截来电</string>
+    <string name="call_blocked_text">自 %1$s 的已拦截来电</string>
+    <string name="call_number_field">号码：%1$s</string>
+    <string name="call_duration_field">时长：%1$s</string>
+    <string name="sms_with_field">与 %1$s 的短信记录</string>
+    <string name="call_with_field">与 %1$s 的通话记录</string>
+    <string name="everybody">所有人</string>
+    <string name="sms">短信</string>
+    <string name="mms">彩信</string>
+    <string name="calllog">通话记录</string>
+</resources>

@@ -1,0 +1,42 @@
+<!-- Modified for SMS Backup+ Private 1, including selected upstream Android compatibility fixes. See CHANGELOG.md. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.READ_SMS"/>
+    <uses-permission android:name="android.permission.READ_CALL_LOG"/>
+    <uses-permission android:name="android.permission.READ_CONTACTS"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-feature android:name="android.hardware.telephony" android:required="false"/>
+    <application android:icon="@drawable/ic_sms_backup" android:label="@string/app_name"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar" android:name="sms.backup.plus.App"
+        android:allowBackup="false" android:usesCleartextTraffic="false" android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/private_data_rules" tools:targetApi="s">
+        <provider android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup" android:exported="false" tools:node="merge">
+            <meta-data android:name="androidx.work.WorkManagerInitializer" android:value="androidx.startup" tools:node="remove" />
+        </provider>
+        <activity android:name="sms.backup.plus.service.ArchiveActivity" android:enableOnBackInvokedCallback="true" tools:targetApi="33" android:exported="true" android:windowSoftInputMode="adjustResize" android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:name="sms.backup.plus.service.HistoryActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name="sms.backup.plus.service.ConversationActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name="sms.backup.plus.service.InventoryActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name="sms.backup.plus.service.CoverageActivity" android:exported="false"/>
+        <activity android:name="sms.backup.plus.service.IndexActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name="sms.backup.plus.service.ChatActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name="sms.backup.plus.service.FilterActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name="sms.backup.plus.service.RcsActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <service android:name="sms.backup.plus.service.InventoryService" android:exported="false" android:foregroundServiceType="dataSync"/>
+        <service android:name="sms.backup.plus.service.ArchiveService" android:exported="false" android:foregroundServiceType="dataSync"/>
+        <service android:name="sms.backup.plus.service.BackfillJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <receiver android:name="sms.backup.plus.service.BackfillJob$Pause" android:exported="false"/>
+    </application>
+</manifest>

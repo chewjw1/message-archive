@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">Stoppar</string>
+    <string name="call_incoming">inkommande samtal</string>
+    <string name="call_outgoing">utgående samtal</string>
+    <string name="call_missed">missade samtal</string>
+    <string name="call_rejected">inkommande samtal, avvisade</string>
+    <string name="call_voicemail">inkommande samtal, röstbrevlåda</string>
+    <string name="call_missed_text">Missat samtal från %1$s</string>
+    <string name="call_incoming_text">Samtal från %1$s</string>
+    <string name="call_outgoing_text">Samtal till %1$s</string>
+    <string name="call_rejected_text">Avvisat samtal från %1$s</string>
+    <string name="call_voicemail_text">Samtal från %1$s (röstbrevlåda)</string>
+    <string name="call_blocked">blockerat samtal</string>
+    <string name="call_blocked_text">Blockerat samtal från %1$s</string>
+    <string name="call_number_field">Nummer: %1$s</string>
+    <string name="call_duration_field">Samtalstid: %1$s</string>
+    <string name="sms_with_field">SMS med %1$s</string>
+    <string name="call_with_field">Samtal med %1$s</string>
+    <string name="everybody">Alla</string>
+    <string name="sms">SMS</string>
+    <string name="mms">MMS</string>
+    <string name="calllog">Samtalshistorik</string>
+</resources>

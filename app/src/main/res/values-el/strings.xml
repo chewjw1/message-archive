@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">Ακύρωση</string>
+    <string name="call_incoming">Εισερχόμενη κλήση</string>
+    <string name="call_outgoing"> Εξερχόμενη κλήση </string>
+    <string name="call_missed">Αναπάντητη κλήση </string>
+    <string name="call_missed_text"> Αναπάντητη κλήση από %1$s</string>
+    <string name="call_incoming_text"> Κλήση από %1$s</string>
+    <string name="call_outgoing_text">Κάλεσε %1$s</string>
+    <string name="call_blocked">αποκλεισμένη κλήση</string>
+    <string name="call_blocked_text">Αποκλεισμένη κλήση από %1$s</string>
+    <string name="call_number_field">Τηλέφωνο: %1$s</string>
+    <string name="call_duration_field">Διάρκεια:  %1$s</string>
+    <string name="sms_with_field">SMS με %1$s</string>
+    <string name="call_with_field">Κάλεσε με %1$s</string>
+    <string name="everybody">v</string>
+    <string name="sms">SMS</string>
+    <string name="mms">MMS</string>
+    <string name="calllog"> Μητρώο κλήσεων </string>
+</resources>

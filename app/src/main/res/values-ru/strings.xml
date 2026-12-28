@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">Остановка</string>
+    <string name="call_incoming">входящий вызов</string>
+    <string name="call_outgoing">исходящий вызов</string>
+    <string name="call_missed">пропущенный вызов</string>
+    <string name="call_missed_text">Пропущенный вызов: %1$s</string>
+    <string name="call_incoming_text">Входящий вызов: %1$s</string>
+    <string name="call_outgoing_text">Исходящий вызов: %1$s</string>
+    <string name="call_blocked">заблокированный вызов</string>
+    <string name="call_blocked_text">Заблокированный вызов: %1$s</string>
+    <string name="call_number_field">Номер %1$s</string>
+    <string name="call_duration_field">Продолжительность %1$s</string>
+    <string name="sms">SMS</string>
+    <string name="mms">MMS</string>
+    <string name="calllog">Журнал вызовов</string>
+</resources>

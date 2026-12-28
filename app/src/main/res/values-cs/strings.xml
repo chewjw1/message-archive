@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">Zastavuji</string>
+    <string name="call_incoming">příchozí hovor</string>
+    <string name="call_outgoing">odchozí hovor</string>
+    <string name="call_missed">zmeškaný hovor</string>
+    <string name="call_blocked">zablokovaný hovor</string>
+    <string name="call_missed_text">Zmeškaný hovor od %1$s</string>
+    <string name="call_incoming_text">Hovor od %1$s</string>
+    <string name="call_outgoing_text">Voláno %1$s</string>
+    <string name="call_blocked_text">Zablokovaný hovor od %1$s</string>
+</resources>

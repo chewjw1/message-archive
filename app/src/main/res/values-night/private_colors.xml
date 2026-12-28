@@ -1,0 +1,4 @@
+<resources>
+    <color name="archive_bubble">#F3F7FF</color>
+    <color name="archive_drawer">@color/archive_mint</color>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">Stoppen\u2026</string>
+    <string name="call_incoming">inkomende oproep</string>
+    <string name="call_outgoing">uitgaande oproep</string>
+    <string name="call_missed">gemiste oproep</string>
+    <string name="call_rejected">inkomende oproep, geweigerd</string>
+    <string name="call_voicemail">inkomende oproep, voicemail</string>
+    <string name="call_missed_text">Gemiste oproep van %1$s</string>
+    <string name="call_incoming_text">Oproep van %1$s</string>
+    <string name="call_outgoing_text">Gebeld naar %1$s</string>
+    <string name="call_rejected_text">Geweigered oproep van %1$s</string>
+    <string name="call_voicemail_text">Oproep van %1$s (voicemail)</string>
+    <string name="call_blocked">geblokkeerde oproep</string>
+    <string name="call_blocked_text">Geblokkeerde oproep van %1$s</string>
+    <string name="call_number_field">Nummer: %1$s</string>
+    <string name="call_duration_field">Tijd: %1$s</string>
+    <string name="sms_with_field">Sms met %1$s</string>
+    <string name="call_with_field">Oproep met %1$s</string>
+    <string name="everybody">Iedereen</string>
+    <string name="sms">Sms</string>
+    <string name="mms">Mms</string>
+    <string name="calllog">Oproepgeschiedenis</string>
+</resources>

@@ -1,0 +1,28 @@
+name: Android checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check tracked files and documentation
+        run: |
+          python3 tools/check-release.py --staged
+          python3 tools/check-docs.py
+      - name: Build and test without release credentials
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0"
+          ./tools/test-android.sh --no-daemon

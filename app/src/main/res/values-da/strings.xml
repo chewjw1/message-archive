@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">Stopper</string>
+    <string name="call_incoming">indkomne opkald</string>
+    <string name="call_outgoing">udgående opkald</string>
+    <string name="call_missed">ubesvarede opkald</string>
+    <string name="call_missed_text">Ubesvaret opkald fra %1$s</string>
+    <string name="call_incoming_text">Opkald fra %1$s</string>
+    <string name="call_outgoing_text">Opkald til %1$s</string>
+    <string name="call_blocked">blokeret opkald</string>
+    <string name="call_blocked_text">Blokeret opkald fra %1$s</string>
+    <string name="call_number_field">Nummer: %1$s</string>
+    <string name="call_duration_field">Varighed: %1$s</string>
+    <string name="sms_with_field">SMS med  %1$s</string>
+    <string name="call_with_field">Opkald med %1$s</string>
+    <string name="everybody">Alle</string>
+    <string name="sms">SMS</string>
+    <string name="mms">MMS</string>
+    <string name="calllog">Opkalds log</string>
+    <string name="call_rejected">indgående opkald, afvist</string>
+    <string name="call_voicemail">indgående opkald, telefonsvarer</string>
+    <string name="call_rejected_text">Afvist opkald fra %1$s</string>
+    <string name="call_voicemail_text">Opkald fra %1$s (telefonsvarer)</string>
+</resources>

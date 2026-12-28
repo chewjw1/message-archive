@@ -1,0 +1,6 @@
+<resources>
+    <color name="private_navy">#0E2349</color>
+    <color name="archive_mint">#08EBC8</color>
+    <color name="archive_bubble">@color/private_navy</color>
+    <color name="archive_drawer">#00877B</color>
+</resources>

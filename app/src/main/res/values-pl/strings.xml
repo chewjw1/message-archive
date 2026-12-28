@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="ui_sync_button_label_canceling">Zatrzymywanie</string>
+    <string name="call_incoming">Połączenie przychodzące</string>
+    <string name="call_outgoing">połączenie wychodzące</string>
+    <string name="call_missed">nieodebrane połączenie</string>
+    <string name="call_missed_text">Nieodebrane połączenie od %1$s</string>
+    <string name="call_incoming_text">Połączenie od %1$s</string>
+    <string name="call_outgoing_text">Połączenie do %1$s</string>
+    <string name="call_blocked">zablokowane połączenie</string>
+    <string name="call_blocked_text">Zablokowane połączenie od %1$s</string>
+    <string name="call_number_field">Numer: %1$s</string>
+    <string name="call_duration_field">Czas połączenia: %1$s</string>
+    <string name="sms_with_field">SMS od %1$s</string>
+    <string name="call_with_field">Połączenie z %1$s</string>
+    <string name="everybody">Wszyscy</string>
+    <string name="sms">SMS</string>
+    <string name="calllog">Historia połaczeń</string>
+    <string name="call_rejected">połączenie przychodzące, odrzucone</string>
+    <string name="call_voicemail">połączenie przychodzące, skrzynka głosowa</string>
+    <string name="call_rejected_text">Odrzucone połączenie od %1$s</string>
+    <string name="call_voicemail_text">Połączenie od %1$s (skrzynka głosowa)</string>
+    <string name="mms">MMS</string>
+</resources>
