@@ -78,10 +78,18 @@ final class ArchiveArt {
             float size=Math.min(getWidth(),getHeight());
             c.save();c.translate((getWidth()-size)/2f,(getHeight()-size)/2f);c.scale(size/240,size/240);
             if(state==BREAKDOWN&&mix!=null&&total>0){
-                // Show a count before backup. The progress ring is reserved for actual work.
+                p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(11);p.setStrokeCap(Paint.Cap.BUTT);
+                float angle=-90;
+                for(int i=0;i<4;i++){
+                    if(mix[i]<=0)continue;
+                    float sweep=360f*mix[i]/total;
+                    float gap=sweep<360?Math.min(1.5f,sweep*.25f):0;
+                    p.setColor(colors[i]);c.drawArc(arc,angle+gap/2,sweep-gap,false,p);
+                    angle+=sweep;
+                }
                 upload.setBounds(100,42,140,82);upload.draw(c);
-                drawText(c,middle,145,55,620,u.ink);
-                drawText(c,legend,176,18,460,u.soft);
+                drawText(c,middle,139,middle.length()>6?31:45,620,u.ink);
+                drawText(c,legend,169,17,460,u.soft);
             }else if(state==LIVE||state==PAUSED||state==WAIT||state==SCAN){
                 float frac=total<=0?0:Math.min(1,Math.max(0,(float)done/total));
                 float offset=0,portion=frac;

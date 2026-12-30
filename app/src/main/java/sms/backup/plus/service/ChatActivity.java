@@ -25,7 +25,7 @@ public final class ChatActivity extends LocalScreen {
     }
     private void settings(){
         banner("Names and numbers","Names appear in new Gmail backups. These settings stay on this phone.");
-        EditText me=field(card(WHITE),"My numbers","Add current and past numbers to leave them out of group names.",Privacy315.option(this,prefs,"self"),0x423050);
+        EditText me=field(card(WHITE),"My numbers","Enter your own current and past numbers, one per line. This helps group incoming and outgoing replies together.",Privacy315.option(this,prefs,"self"),0x423050);
         me.setHint("+1 202 555 0134");
         EditText aliases=field(card(WHITE),"Custom names","These override Contacts for all years. Add one name per line.",Privacy315.option(this,prefs,"aliases"),0x423051);
         aliases.setHint("2025550198 = Alex\n2025550123 = Sam at work");
@@ -154,7 +154,7 @@ public final class ChatActivity extends LocalScreen {
             "\n\nCheck the original chat first. Only the backup label changes.";
         AlertDialog d=new AlertDialog.Builder(this).setTitle(m.subject()).setMessage(info)
             .setNegativeButton("Close",null).setPositiveButton("Set format",(dialog,i)->mark(e)).create();
-        d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);d.show();
+        d.show();
     }
     private void mark(GapBook.Entry e){
         new AlertDialog.Builder(this).setTitle("Format for this message").setItems(new String[]{"Use automatic detection","SMS","MMS","RCS"},(d,i)->{

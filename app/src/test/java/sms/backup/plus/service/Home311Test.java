@@ -90,9 +90,9 @@ public class Home311Test {
         try(ActivityController<ArchiveActivity> c=start()){
             ArchiveActivity a=c.get();ui.click(a,"Settings");
             assertNull(ui.find(a,"RCS diagnostics"));assertNotNull(ui.find(a,"Automatic backups"));
-            ui.click(a,"Advanced tools");assertNotNull(ui.find(a,"RCS diagnostics"));
+            ui.click(a,"Data & privacy");assertNull(ui.find(a,"RCS diagnostics"));assertNotNull(ui.find(a,"Help"));
             assertNotNull(ui.find(a,"Backup index"));assertNull(shadowOf(a).getNextStartedService());
-            ui.click(a,"Advanced tools");assertNull(ui.find(a,"RCS diagnostics"));
+            ui.click(a,"Data & privacy");assertNull(ui.find(a,"RCS diagnostics"));
         }
     }
 }

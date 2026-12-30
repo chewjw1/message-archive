@@ -3,7 +3,10 @@ const viewer = document.getElementById('viewer');
 if (typeof viewer.showModal === 'function') {
   const screens = [
     ['Conversations', 'images/browse.png', 'Find archived messages by contact or year.'],
-    ['Backup', 'images/ready.png', 'A preview of a backup with 12,400 items ready to save.']
+    ['Group chats', 'images/browse-compact-dark.png', 'Five replies grouped together above separate chats in dark mode.'],
+    ['Backup', 'images/ready.png', 'A preview of a backup with 12,400 items ready to save.'],
+    ['Backup results', 'images/exceptions.png', 'Three skipped items and one awaiting confirmation from Gmail.'],
+    ['Settings', 'images/settings.png', 'Settings for automatic backups, offline access and privacy.']
   ];
   const shot = document.getElementById('shot');
   let index = 0;

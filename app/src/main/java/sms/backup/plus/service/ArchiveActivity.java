@@ -61,6 +61,11 @@ public final class ArchiveActivity extends Activity {
     private Button autoReport,frequency,detailsHome;
     private Destination years;
     private int dialHeight;
+    private BackupSteps steps;
+    private final AutoTiming timing=new AutoTiming();
+    private LinearLayout legend,clockCard;
+    private TextView nextTime,lastRun,scheduleHint;
+    private Button restoreIndex,indexRow,autoSetup,checkPhone,checkRcs;
     private final SharedPreferences.OnSharedPreferenceChangeListener observer=(p,key)->{
         if(!foreground)return;
         // Progress checkpoints can arrive faster than the screen refresh rate.
@@ -108,7 +113,6 @@ public final class ArchiveActivity extends Activity {
     @Override public void onCreate(Bundle state){
         u=new ArchiveUi(this);if(u.dark)setTheme(android.R.style.Theme_Material_NoActionBar);
         super.onCreate(state);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         Profiles316.initialize(this);
         reader.execute(()->{
             PreviewCache.maintain(getApplicationContext());
@@ -176,7 +180,7 @@ public final class ArchiveActivity extends Activity {
         header.addView(new Mark(u),new LinearLayout.LayoutParams(px(33),px(33)));
         boolean small=getResources().getConfiguration().screenHeightDp<725||u.largeText();
         u.space(p,small?5:13);
-        dialHeight=px(small?156:205);
+        steps=new BackupSteps(u,p);dialHeight=px(small?148:199);
         dial=new Dial(u);p.addView(dial,new LinearLayout.LayoutParams(-1,dialHeight));
         u.space(p,small?9:14);status=u.center(p,"",27,u.ink,640);u.pad(status,0,0,0,5);
         status.setAccessibilityHeading(true);
@@ -196,6 +200,15 @@ public final class ArchiveActivity extends Activity {
             }
         }
         phase=u.center(p,"",14,u.soft,430);u.pad(phase,0,9,0,0);
+        legend=u.box(p,!u.largeText());u.pad(legend,0,10,0,0);
+        String[] names={"Matched","To save","Filtered","Skipped"};
+        for(int i=0;i<4;i++){
+            LinearLayout key=u.box(legend,true);if(!u.largeText())u.weight(key);
+            key.setGravity(Gravity.CENTER);
+            View dot=new View(this);dot.setBackground(ArchiveUi.fill(dial.colors[i],px(6)));
+            key.addView(dot,new LinearLayout.LayoutParams(px(7),px(7)));
+            u.pad(u.text(key,names[i],11,u.soft,460),4,4,0,4);
+        }
         LinearLayout actions=u.box(p,true);u.pad(actions,0,small?8:18,0,0);
         pauseQueue=u.button(actions,"Pause backup",true,()->{
             Backfill.stop(this,prefs.getString(Backfill.TOKEN,""),false);update();
@@ -212,13 +225,13 @@ public final class ArchiveActivity extends Activity {
         apply=primary(links,"Back up now",()->confirm(Engine.APPLY));
         recent=primary(links,"Check for new items",this::recent);
         full=primary(links,"Scan Gmail",this::fullScan);
+        restoreIndex=second(links,"Restore saved index",this::openIndex);
         createLabels=primary(links,"Set up Gmail labels",this::setupLabels);
         createLabels.setFilterTouchesWhenObscured(true);
         recheckLabels=second(links,"Check labels again",()->begin(Engine.PREVIEW));
         quickActions=u.box(links,false);
         preview=primary(quickActions,"Check for new items",()->begin(Engine.PREVIEW));
-        attention=row(links,"Review items","alert",()->{checks.touched=true;checks.setOpen(true);go(REVIEW);
-            pages[REVIEW].post(()->pages[REVIEW].smoothScrollTo(0,checks.header.getTop()));});
+        attention=row(links,"See unconfirmed items","search",this::details);
         attention.setTextColor(u.blue);
         u.space(p,small?10:18);
         detailsHome=u.row(p,"Details","review",()->go(REVIEW));
@@ -231,6 +244,7 @@ public final class ArchiveActivity extends Activity {
         cancelQueue.setTextColor(u.day(0xffb93229,0xffffaca4));
         homeRow=pref(p,"What to back up","sources",()->go(SOURCES));
         homeSchedule=pref(p,"Automatic backups","history",()->go(AUTOMATIC));
+        scheduleHint=u.text(p,"",14,u.soft,430);scheduleHint.setOnClickListener(v->go(AUTOMATIC));
     }
     /** Local disclosure. Expanding a section never grants access or starts a job. */
     private final class Fold {
@@ -309,29 +323,37 @@ public final class ArchiveActivity extends Activity {
             startActivity(new Intent(this,CoverageActivity.class));
         });
         u.row(tools,"Backup health","review",this::health);
-        held=row(tools,"Items to review","clock",this::details);
+        held=row(tools,"See unconfirmed items","clock",this::details);
         viewSkips=row(tools,"Skipped by filters","exclude",()->startActivity(new Intent(this,FilterActivity.class).putExtra("review",true)));
         row(tools,"Test filters","filter",()->begin(Engine.FILTER));
+    }
+    private LinearLayout group(LinearLayout p){
+        LinearLayout card=u.box(p,false);card.setBackground(ArchiveUi.fill(u.surface,px(18)));
+        u.pad(card,14,2,12,2);return card;
+    }
+    private void openIndex(){
+        if(Engine.running.get()||Backfill.exists(prefs)||!prefs.contains("sealed"))return;
+        startActivity(new Intent(this,IndexActivity.class));
     }
     private void settings(LinearLayout p){
         u.heading(p,"Settings");
         lockNote=u.text(p,"Finish or cancel the backup to change these settings.",14,u.soft,430);u.pad(lockNote,0,0,0,3);
-        u.section(p,"Account & backup");
-        accountRow=pref(p,"Gmail account","mail",()->go(GMAIL));
-        sourcesRow=pref(p,"What to back up","sources",()->go(SOURCES));
-        datesRow=pref(p,"Date range","calendar",this::chooseDate);
-        automaticRow=pref(p,"Automatic backups","history",()->go(AUTOMATIC));
-        u.line(p);u.section(p,"Messages");
-        filtersRow=pref(p,"Message filters","filter",()->startActivity(new Intent(this,FilterActivity.class)));
-        u.row(p,"Photo previews","photo",()->PreviewCache.options(this));
-        row(p,"Names and numbers","contact",()->startActivity(new Intent(this,ChatActivity.class).putExtra("edit",true)));
-        u.line(p);
-        Fold tools=new Fold(p,"Advanced tools","gear");
-        row(tools.body,"Backup index","index",()->startActivity(new Intent(this,IndexActivity.class)));
-        row(tools.body,"RCS diagnostics","signal",()->startActivity(new Intent(this,RcsActivity.class)));
-        u.row(tools.body,"Diagnostic report","review",()->Privacy315.diagnostics(this));
-        u.row(tools.body,"Delete all local data","alert",()->Privacy315.clear(this));
+        u.section(p,"Backup preferences");
+        LinearLayout backup=group(p);
+        accountRow=pref(backup,"Gmail account","mail",()->go(GMAIL));
+        sourcesRow=pref(backup,"What to back up","sources",()->go(SOURCES));
+        automaticRow=pref(backup,"Automatic backups","history",()->go(AUTOMATIC));
+        u.section(p,"Browsing");LinearLayout browse=group(p);
+        u.row(browse,"Offline access & photos","photo",()->PreviewCache.options(this,reader));
+        row(browse,"Names and numbers","contact",()->startActivity(new Intent(this,ChatActivity.class).putExtra("edit",true)));
+        u.space(p,10);
+        Fold tools=new Fold(p,"Data & privacy","index");
+        indexRow=row(tools.body,"Backup index","index",this::openIndex);
+        u.row(tools.body,"Delete all local data","alert",()->Privacy315.clear(this)).setTextColor(u.day(0xffb93229,0xffffaca4));
         u.row(p,"Help","help",this::help);
+        Button tip=u.row(p,"Buy me a coffee on Ko-fi","coffee",()->helpTopic(topics.length-1));
+        tip.setTextColor(u.blue);
+        tip.setCompoundDrawablesRelativeWithIntrinsicBounds(u.icon("coffee",u.blue,22),null,u.icon("outside",u.soft,17),null);
         String version=sms.backup.plus.BuildConfig.VERSION_NAME;
         TextView footer=u.center(p,"SMS Archive  "+version,12,u.soft,430);u.pad(footer,0,16,0,8);
     }
@@ -343,7 +365,6 @@ public final class ArchiveActivity extends Activity {
         address.setText(prefs.getString("account",""));
         password=field(p,"Google app password",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         password.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        password.setOnFocusChangeListener((v,focus)->{if(focus)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);});
         password.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE|
             android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         password.setFilterTouchesWhenObscured(true);
@@ -367,11 +388,14 @@ public final class ArchiveActivity extends Activity {
             cb.setChecked((prefs.getInt("mask",7)&(1<<i))!=0);control(cb);source[i]=cb;
             p.addView(cb,new LinearLayout.LayoutParams(-1,-2));cb.setOnCheckedChangeListener((v,on)->{if(!resettingSources){saveSelection();update();}});
         }
+        u.line(p);u.space(p,8);
+        datesRow=pref(p,"Date range","calendar",this::chooseDate);
+        filtersRow=pref(p,"Message filters","filter",()->startActivity(new Intent(this,FilterActivity.class)));
         u.line(p);u.space(p,14);u.text(p,"Only messages Android shares can be saved. Some RCS chats appear as MMS. Contact names are optional.",14,u.soft,410);
         if(prefs.getLong("auto",0)>0){u.space(p,12);u.text(p,"To include newly selected items, check for new items and restart automatic backups.",14,u.soft,410);}
-        u.space(p,16);primary(p,"Check phone",()->begin(Engine.CHECK));
+        u.space(p,16);checkPhone=primary(p,"Check phone",()->begin(Engine.CHECK));
         names=row(p,"Allow contact names","contact",()->requestPermissions(new String[]{READ_CONTACTS},72));
-        row(p,"RCS diagnostics","signal",()->startActivity(new Intent(this,RcsActivity.class)));
+        checkRcs=row(p,"RCS diagnostics","signal",()->startActivity(new Intent(this,RcsActivity.class)));
         row(p,"Android app permissions","gear",()->startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             android.net.Uri.parse("package:"+getPackageName()))));
     }
@@ -379,14 +403,24 @@ public final class ArchiveActivity extends Activity {
         u.subhead(p,"Automatic backups",this::back);u.space(p,15);
         autoInfo=u.text(p,"",17,u.ink,510);
         u.space(p,8);
+        clockCard=group(p);u.pad(clockCard,16,14,16,14);
+        nextTime=clockLine("Next attempt","clock");u.space(clockCard,12);u.line(clockCard);u.space(clockCard,12);
+        lastRun=clockLine("Last run","history");
         frequency=pref(p,"Frequency","calendar",this::chooseFrequency);
         u.line(p);u.space(p,12);
         u.text(p,"New items back up on an unmetered connection when the battery isn’t low. Android sets the exact time.",15,u.soft,420);
-        u.space(p,16);auto=primary(p,"Enable automatic backups",this::schedule);
+        u.space(p,16);autoSetup=primary(p,"Go to Backup",()->go(HOME));
+        auto=primary(p,"Enable automatic backups",this::schedule);
         summary=u.text(p,"",14,u.soft,430);u.pad(summary,0,15,0,0);
         autoReport=u.row(p,"Recent activity","history",()->ReportView.show(u,"Automatic backup",AutoRuns.recent(prefs,System.currentTimeMillis())+"\n\n"+ArchiveWorker.summary(prefs)+AutoRuns.display(prefs)));
     }
 
+    private TextView clockLine(String title,String icon){
+        TextView label=u.text(clockCard,title,14,u.blue,540);
+        label.setCompoundDrawablesRelativeWithIntrinsicBounds(u.icon(icon,u.blue,17),null,null,null);
+        label.setCompoundDrawablePadding(px(8));
+        TextView detail=u.text(clockCard,"",17,u.ink,500);u.pad(detail,25,6,0,0);return detail;
+    }
     private void chats(int year){
         if(Engine.running.get()||Backfill.exists(prefs)){note("Conversations are available when the backup finishes.");return;}
         startActivity(new Intent(this,ChatActivity.class).putExtra("year",year));
@@ -410,7 +444,6 @@ public final class ArchiveActivity extends Activity {
         }
         content[page].requestFocus();pages[page].scrollTo(0,0);
         if(Build.VERSION.SDK_INT>=33)updateBackCallback();
-        if(next==GMAIL)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if(next==REVIEW)reviewKey=null;
         update();
     }
@@ -468,7 +501,7 @@ public final class ArchiveActivity extends Activity {
         update();
     }
     @Override protected void onPause(){
-        foreground=false;prefs.unregisterOnSharedPreferenceChangeListener(observer);
+        foreground=false;timing.stop();prefs.unregisterOnSharedPreferenceChangeListener(observer);
         handler.removeCallbacks(tick);super.onPause();
     }
     @Override protected void onDestroy(){sequence++;reader.shutdownNow();super.onDestroy();}
@@ -554,6 +587,8 @@ public final class ArchiveActivity extends Activity {
         if(dial.getLayoutParams().height!=height){
             ViewGroup.LayoutParams size=dial.getLayoutParams();size.height=height;dial.setLayoutParams(size);
         }
+        show(this.legend,art==BREAKDOWN&&total>0);
+        show(dial,art!=START);
         dial.set(art,done,total,middle,legend);set(status,ReportView.brief(title));set(subtitle,ReportView.brief(sub));show(subtitle,!sub.isEmpty());
         String message=ReportView.brief(note);
         set(phase,message);show(phase,!message.isEmpty()&&!message.equals(ReportView.brief(sub)));
@@ -598,6 +633,9 @@ public final class ArchiveActivity extends Activity {
         String title=stage.isEmpty()?"Checking…":stage;
         String detail=stage.isEmpty()?first:first.substring(first.indexOf("  ·  ")+5).trim();
         hero(SCAN,title,detail,"",n,total,total>0?Math.min(100,n*100/total)+"%":"…",total>0?"this step":"working");
+    }
+    private void available(Button button,boolean enabled){
+        button.setEnabled(enabled);button.setAlpha(enabled?1f:.5f);
     }
     private void update(){
         if(!built||isDestroyed())return;
@@ -650,17 +688,31 @@ public final class ArchiveActivity extends Activity {
         show(more.header,extras);
         if(!extras||queue!=optionsForQueue){more.setOpen(false);optionsForQueue=queue;}
         show(names,!allowed(READ_CONTACTS));show(forget,saved);show(auto,enabled||ready);
+        available(indexRow,!busy&&same);available(restoreIndex,!busy&&same);
+        available(checkPhone,!busy&&selected);available(checkRcs,!busy&&(mask()&2)!=0);
+        available(filtersRow,!busy&&(mask()&3)!=0);
+        available(frequency,!busy&&(enabled||ready));
+        available(coverage,!busy&&same&&!awaiting&&!setup);
+        show(autoSetup,!busy&&!enabled&&!ready);
+        show(restoreIndex,!busy&&awaiting&&selected);
+        timing.watch(this,foreground&&enabled,tick);
+        show(clockCard,enabled);
+        if(enabled){
+            set(nextTime,timing.next(prefs));set(lastRun,AutoTiming.last(prefs));
+            set(scheduleHint,"Next attempt  ·  "+nextTime.getText());
+        }
         address.setEnabled(!busy&&!saved);
         password.setHint(saved?"Saved · enter to replace":"Google app password");
         set(accountHint,saved?"Connected. You can update your app password below.":
             "Use your Gmail address and a 16-character app password.");
         set(loginPreview,saved?"Update and check":"Connect and check");
         set(auto,enabled?"Turn off automatic backups":"Enable automatic backups");
-        String schedule=ArchiveWorker.status(prefs);
+        String schedule=ArchiveWorker.heading(prefs);
         value(frequency,AutoSchedule.label(prefs));
         if(schedule.equals("On"))schedule=AutoSchedule.label(prefs);
         set(autoInfo,enabled?schedule+"  ·  "+Engine.describeMask(ArchiveWorker.effective(prefs)):"Automatic backups are off");
-        set(summary,enabled?ReportView.brief(ArchiveWorker.summary(prefs)):ready?"":"Check for new items on Backup first.");
+        set(summary,enabled||ready?"":awaiting?"Scan Gmail or restore a saved index on Backup first.":"Check for new items on Backup first.");
+        show(summary,!summary.getText().toString().isEmpty());
         show(autoReport,enabled);
         String count=Integer.bitCount(mask())+" selected";
         value(accountRow,saved?"Saved":"Connect");value(sourcesRow,count);value(homeRow,count);
@@ -675,39 +727,22 @@ public final class ArchiveActivity extends Activity {
         set(detailsButton,queue&&working?"Upload speed":"View activity");
         show(detailsHome,saved||busy||!last.isEmpty()||hasHistory);
         rowVisible(homeRow,!busy&&!saved&&selected);rowVisible(homeSchedule,saved&&!busy&&!plan&&!awaiting&&!setup);
+        show(scheduleHint,enabled&&saved&&!busy&&!plan&&!awaiting&&!setup);
+        steps.show(!busy&&(!saved||!selected||setup||awaiting||plan||!ready&&last.isEmpty())?(!saved||!selected?0:plan?2:1):-1);
         String first=last.isEmpty()?"":last.split("\n")[0];
         String key=prefs.getString("account","")+"|"+prefs.getString("ready","")+"|"+prefs.getLong("until",0)+"|"+last;
         if(!key.equals(reviewKey)){
             snapshot=null;reviewKey=null;
             if(page==REVIEW||(page==HOME&&ready&&!busy)){reviewKey=key;loadPreview();}
         }
-        boolean finished=last.startsWith("Backfill finished");
-        boolean typed=finished&&last.equals(prefs.getString("backfill.result.report",""));
-        long resultHeld=typed?prefs.getLong("backfill.result.held",0):0;
-        long resultPending=typed?prefs.getLong("backfill.result.pending",0):0;
-        long heldCount=ready&&snapshot!=null&&snapshot.complete&&!snapshot.local?snapshot.sums[3]:0;
-        long historical=ready?prefs.getLong("previewHistorical",0):0;
-        long unresolved=ready?Math.max(heldCount,prefs.getLong("previewUncertain",0)):0;
-        String[] lines=finished?last.split("\n"):new String[0];
-        String legacyHint=lines.length>2?lines[2]:"";
-        boolean resultNeedsReview=finished&&(typed?resultHeld+resultPending>0:!legacyHint.startsWith("0 held  ·  0 awaiting"));
-        boolean reviewNeeded=unresolved>0||historical>0||resultNeedsReview;
-        show(attention,!busy&&same&&reviewNeeded&&(!plan||resultNeedsReview||historical>0||heldCount==0));
-        set(attention,"See what needs review");
-        show(held,ready&&(unresolved>0||resultHeld>0||!prefs.contains("previewUncertain")));
-        StringBuilder notice=new StringBuilder();
-        if(resultNeedsReview)notice.append(typed?num(resultHeld)+" on hold  ·  "+num(resultPending)+" awaiting Gmail":legacyHint);
-        if(unresolved>0){
-            if(notice.length()>0)notice.append("\n");
-            notice.append(num(unresolved)).append(" skipped during the last check");
-        }
-        if(historical>0){
-            if(notice.length()>0)notice.append("\n");
-            notice.append(num(historical)).append(" matched by time only");
-        }
-
-        show(reviewHint,notice.length()>0);set(reviewHint,ReportView.plain(notice.toString()));
-        reviewHint.setTextColor(u.day(0xff95500a,u.amber));
+        StatusResult result=new StatusResult(prefs,ready,snapshot);
+        boolean inspect=ready&&!awaiting&&!setup&&result.exceptions();
+        show(attention,!busy&&inspect);
+        show(held,inspect);
+        if(inspect){set(attention,plan&&result.skipped>0?num(result.skipped)+" skipped":result.link());set(held,result.link());}
+        String notice=result.details();
+        show(reviewHint,!notice.isEmpty());set(reviewHint,ReportView.plain(notice));
+        reviewHint.setTextColor(result.exceptions()?u.day(0xff95500a,u.amber):u.soft);
         for(TextView t:keys)t.setTextColor(u.soft);
         if(queue)queueView(working,scheduled,running);
         else if(busy)scanView();
@@ -715,7 +750,7 @@ public final class ArchiveActivity extends Activity {
         else if(!saved)hero(START,"Back up to Gmail","Connect, review, then back up.",last.isEmpty()?"":first,0,0,"","Connect Gmail");
         else if(setup)hero(START,"Gmail labels needed","Make "+LabelSetup.names(LabelSetup.offered(prefs))+" visible in IMAP.",
             "Starting fresh? You can create the missing labels here.",0,0,"","Set up Gmail labels");
-        else if(awaiting)hero(ERROR,"Check Gmail first","Scan Gmail or restore an index in Settings.",
+        else if(awaiting)hero(START,"Check Gmail first","This finds existing backups so you can skip duplicates. Nothing uploads until you approve.",
             last.contains("Tap Scan Gmail")?"":first,0,0,"","Check Gmail first");
         else if(plan){
             long n=prefs.getLong("proposed",0);
@@ -725,27 +760,20 @@ public final class ArchiveActivity extends Activity {
                 long[] v=snapshot.sums;long total=v[0]+v[1]+v[2]+v[3];dial.breakdown(v);
 
                 String date=Instant.ofEpochMilli(snapshot.when).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MMM d, yyyy",Locale.US));
-                hero(BREAKDOWN,title,"Checked "+date,hint,0,total,num(n),"items");
+                hero(BREAKDOWN,title,"Checked "+date,hint,0,total,num(n),"to save");
             }else hero(READY,title,"Up to "+num(n)+" items",hint,0,0,"","Ready");
-        }else if(finished){
-            String hint=legacyHint;
-            if(typed){
-                long verified=prefs.getLong("backfill.result.verified",0),matched=prefs.getLong("backfill.result.matched",0);
-                long when=prefs.getLong("backfill.result.when",0);
-                stat(0,num(verified),"Confirmed");stat(1,num(matched),"Matched");stat(2,num(resultHeld+resultPending),"Review");
-                keys[2].setTextColor(resultNeedsReview?u.day(0xff95500a,u.amber):u.soft);
-                show(values,true);
-                hint=resultNeedsReview?num(resultHeld)+" on hold  ·  "+num(resultPending)+" awaiting Gmail":
-                    "";
-                hero(reviewNeeded?ERROR:COMPLETE,resultNeedsReview?"Some items need review":"Backup finished",
-                    when>0?formatTime(when):"See Details for counts",hint,0,0,"","Backup finished");
-            }else hero(reviewNeeded?ERROR:COMPLETE,resultNeedsReview?"Some items need review":"Backup finished",
-                    lines.length>1?lines[1]:first,hint,0,0,"","Backup finished");
+        }else if(result.finished){
+            String summary=result.typed?result.confirmed():result.legacySummary;
+            String note=result.typed?result.summary():result.legacyNote;
+            if(note.isEmpty()&&result.when>0)note=formatTime(result.when);
+            hero(result.exceptions()?ERROR:COMPLETE,"Backup finished",summary,note,0,0,"","Last backup");
         }else if(ready&&prefs.getLong("proposed",-1)==0&&last.startsWith("Preview  ·  ")){
-            String note=unresolved>0?num(unresolved)+" held or unconfirmed":
-                historical>0?num(historical)+" matched by time only.":"";
-            hero(reviewNeeded?ERROR:READY,reviewNeeded?"Some items need review":"You’re up to date",
-                "No new items to back up.",note,0,0,"","Preview results");
+            if(result.exceptions())hero(ERROR,"Check finished",result.summary(),
+                "No new items are ready to upload.",0,0,"","Last check");
+            else if(result.historical>0)hero(READY,"No new items",num(result.historical)+" older "+
+                (result.historical==1?"match uses":"matches use")+" the time only.",
+                "Use Details to compare by date.",0,0,"","Last check");
+            else hero(READY,"You’re up to date","No new items to back up.","",0,0,"","Last check");
         }else hero(READY,"Check your backup",first.isEmpty()?"Find items missing from Gmail.":first,"",0,0,"","Ready to preview");
 
     }
@@ -958,24 +986,27 @@ public final class ArchiveActivity extends Activity {
             }).create());
     }
     private void details(){
-        String account=prefs.getString("account",""),selection=prefs.getString("ready","");
-        if(account.isEmpty()||selection.isEmpty())return;
-        reader.execute(()->{
-            String rows;
-            try(Index idx=new Index(getApplicationContext(),account)){
-                rows=idx.total("review")==0?"Nothing to review from the last check.":idx.details();
-            }catch(Exception e){rows="Could not load the review list.";}
-            String result=rows;
-            runOnUiThread(()->{
-                if(foreground&&!isFinishing()&&!isDestroyed()&&page==REVIEW&&selection.equals(prefs.getString("ready",""))&&
-                   account.equals(prefs.getString("account","")))ReportView.show(u,"Items to review",result);
-            });
+        if(!foreground||Engine.running.get()||Backfill.exists(prefs)||
+                !scope().equals(prefs.getString("ready",""))||password.length()!=0||
+                !email().equals(prefs.getString("account","")))return;
+        StatusResult result=new StatusResult(prefs,true,snapshot);
+        if(!result.exceptions()){update();return;}
+        StatusDetails.show(u,reader,result,()->coverage.performClick(),()->{
+            if(foreground&&scope().equals(prefs.getString("ready",""))&&password.length()==0)begin(Engine.PREVIEW);
         });
     }
     private static final String TIP_URL="https://ko-fi.com/chewjw",TIP_TITLE="Buy me a coffee";
     private static final String[] topics={"Connect Gmail","Find old messages","Resume a backup","Understand skipped items","Manage privacy",TIP_TITLE};
     private void help(){
-        new AlertDialog.Builder(this).setTitle("Help").setItems(topics,(d,i)->helpTopic(i)).setNegativeButton("Close",null).show();
+        new AlertDialog.Builder(this).setTitle("Help").setItems(topics,(d,i)->helpTopic(i))
+            .setNeutralButton("Diagnostics",(d,i)->diagnostics()).setNegativeButton("Close",null).show();
+    }
+    private void diagnostics(){
+        new AlertDialog.Builder(this).setTitle("Diagnostics")
+            .setItems(new String[]{"RCS diagnostics","Backup health","Diagnostic report"},(d,i)->{
+                if(i==0)startActivity(new Intent(this,RcsActivity.class));
+                else if(i==1)health();else Privacy315.diagnostics(this);
+            }).setNegativeButton("Close",null).show();
     }
     private void appPasswords(){
         try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://myaccount.google.com/apppasswords")));}
@@ -1000,9 +1031,9 @@ public final class ArchiveActivity extends Activity {
         }
         String[] answers={
             "1. Turn on 2-Step Verification in Google.\n2. Create an app password for SMS Archive.\n3. Enter its 16 characters in Gmail account.\n\nGoogle must offer app passwords for your account.",
-            "Open Browse to find a person or search messages. Use All years to narrow the dates. For coverage counts, open Backup → Details → By year.",
+            "Open Browse and tap Scan Gmail to build your conversation list. You can back up without this scan. Use All years to narrow the dates. For coverage counts, open Backup → Details → By year.",
             "On Backup, tap Resume backup. If you stopped a check, tap Check for new items. Completed Gmail pages are saved.",
-            "Open Details → Backup checks. You can see which items your filters skipped or check uncertain matches before trying again.",
+            "Tap the unconfirmed count on Backup to see the affected items and what to do next. For exclusions, open Details → Backup checks → Skipped by filters.",
             "Your app password gives broad access to Gmail. It’s encrypted on this phone. Messages and files you back up are readable in Gmail. Disconnect to remove the password."
         };
         AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(topics[which]).setMessage(answers[which]).setPositiveButton("Done",null);

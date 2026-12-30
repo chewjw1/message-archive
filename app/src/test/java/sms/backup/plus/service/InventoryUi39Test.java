@@ -77,7 +77,7 @@ public class InventoryUi39Test {
             assertNotNull(ui.find(a,"Phone coverage"));
             assertNotNull(ui.find(a,"Gmail only"));
             assertNotNull(ui.find(a,"1,740 of 2,160"));
-            assertTrue((a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0);
+            assertTrue((a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)==0);
             ui.ui.capture(a,"inventory");
             ui.click(a,"See details");assertNotNull(ui.find(a,"Time only"));
             period(a,"2026");assertNotNull(ui.find(a,"By month"));

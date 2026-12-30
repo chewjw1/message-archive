@@ -1,4 +1,4 @@
-# Privacy in SMS Archive 4.0 beta
+# Privacy in SMS Archive 4.0
 
 [Home](README.md) · [Setup](docs/SETUP.md) · [Security reporting](SECURITY.md)
 
@@ -12,9 +12,9 @@ The app connects directly to Gmail over IMAP with TLS and server identity checks
 - Filters run locally. An unrecognized code, private attachment or sensitive conversation can still be uploaded. Review sample results and your source choices.
 - Browsing can fetch additional headers, message bodies and attachments. Gmail searches transmit search terms. Grouping and optional preview preparation can make background requests. Choosing **Tap to load** reduces automatic image retrieval. Streaming video still transfers data.
 
-### Optional Ko-fi link (next release)
+### Optional Ko-fi link
 
-Opening Help makes no request to Ko-fi. Choosing **Buy me a coffee → Open Ko-fi** hands the public page address to your browser. SMS Archive includes no message data, Gmail details, identifiers or tracking parameters in the link. Ko-fi and its payment providers handle the visit and any payment outside the app.
+Opening Help makes no request to Ko-fi. Choosing **Settings → Buy me a coffee on Ko-fi → Open Ko-fi** hands the public page address to your browser. SMS Archive includes no message data, Gmail details, identifiers or tracking parameters in the link. Ko-fi and its payment providers handle the visit and any payment outside the app.
 
 ## Android access
 
@@ -39,7 +39,13 @@ The app does not need the default SMS role to write messages. It has no SMS send
 
 1. Pause active work and disable automatic backups. Use **Settings → Gmail account → Disconnect Gmail**. This removes the saved credential and stops scheduled backups. Local history and duplicate evidence can remain.
 2. [Revoke the app password at Google](https://myaccount.google.com/apppasswords). Disconnecting locally does not revoke it at Google.
-3. To remove the local archive, finish or cancel pending work and select **Settings → Advanced tools → Delete all local data**. This affects every account in this installation, including filters, history and duplicate evidence. You will need to check Gmail again.
+3. To remove the local archive, finish or cancel pending work and select **Settings → Data & privacy → Delete all local data**. This affects every account in this installation, including filters, history and duplicate evidence. You will need to check Gmail again.
 4. Delete exported files separately. Copies in Gmail and original messages on the phone remain. Deleting a Gmail copy during an active backup can make later comparisons ambiguous.
+
+## Screenshots and saved conversations
+
+You can capture the list of conversations, backup results, settings and diagnostics. These screens may show names, phone numbers, types of messages, search terms and account information. Check them before sharing. Android is asked to block screenshots on open conversations, message excerpts and media.
+
+Browse keeps recently shown texts and thumbnails in memory until you leave the screen or change accounts. **Settings → Offline access & photos → Save viewed texts** retains up to 2,000 recently viewed short texts in encrypted storage. Turn it off and confirm to clear those copies. To regroup replies, Browse can reuse an exact match in a saved phone comparison or request selected address and thread headers from Gmail. It stores participant lists encrypted on this device. Grouping does not change Gmail or the phone's messages.
 
 Diagnostic reports are intended for local review. Do not post your mailbox contents, log files, index, phone numbers or private screenshots in a public issue.

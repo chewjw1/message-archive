@@ -27,7 +27,7 @@ final class MediaThumb {
     }
     static Bitmap frame(Letter.File f){
         if(MediaInfo.kind(f.type)==History.PHOTO){
-            Bitmap source=AttachmentViewer.decode(f);
+            Bitmap source=AttachmentViewer.thumbnail(f);
             if(source==null)return null;
             Bitmap small=reduce(source);
             if(small!=source)source.recycle();return small;

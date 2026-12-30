@@ -10,13 +10,18 @@ Back up texts, supported photos and videos, and optional call history to Gmail. 
 
 ## Download for Android 9 or later
 
-**4.0.0-beta02 · Prerelease** · [**Signed APK**](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-beta02/SMS-Archive-4.0.0-beta02.apk) · [ZIP with the same APK](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-beta02/SMS-Archive-4.0.0-beta02.zip) · [Release notes and checksums](https://github.com/chewjw1/message-archive/releases/tag/v4.0.0-beta02)
+**4.0.0-rc03 · Prerelease** · [**Download signed APK**](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-rc03/SMS-Archive-4.0.0-rc03.apk) · [APK in a ZIP](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-rc03/SMS-Archive-4.0.0-rc03.zip) · [Source ZIP](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-rc03/SMS-Archive-4.0.0-rc03-Source.zip) · [Release notes](https://github.com/chewjw1/message-archive/releases/tag/v4.0.0-rc03) · [SHA-256 checksums](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-rc03/SHA256SUMS.txt)
+
+**Updating from the public beta, RC1 or RC2?** Open the signed APK and choose **Update**. Keep the app installed and its data intact. Stop if Android asks you to uninstall. If you already installed RC3, you have this build.
+
+**New in RC3** — Open **Browse** on Wi-Fi to recheck split group replies. SMS Archive uses saved matches and checks missing recipient details in Gmail. It can regroup older messages without uploading them again. Replies can stay separate if the archive lacks reliable participant information.
 
 The app connects directly to Gmail. There are no ads or analytics. A dedicated Google app password gives broad mailbox access, and the scan can read headers of unrelated mail. Backups are readable in Gmail. Try a spare phone and a dedicated test account first.
 
 <p>
-  <img src="docs/images/browse.png" width="32%" alt="Search archived conversations by name, number, message or year">
-  <img src="docs/images/ready.png" width="32%" alt="Preview of the number of items ready to back up to Gmail">
+  <img src="docs/images/ready.png" width="31%" alt="Ready to back up after checking Gmail">
+  <img src="docs/images/browse-compact-dark.png" width="31%" alt="Five replies grouped together above separate one-to-one conversations">
+  <img src="docs/images/exceptions.png" width="31%" alt="Four unconfirmed items with a link to the reason for each">
 </p>
 
 *Screens use fictional test data.*
@@ -31,25 +36,26 @@ Starting with an empty Gmail account? You can [create missing labels](docs/SETUP
 
 ## What you can do
 
-- **Back up** Android-visible SMS, MMS and supported attachments, plus optional call history. Try up to ten items first, pause a larger batch and resume it later. Automatic backups start off.
-- **Browse** by person, group, year or media type. Inspect older copies even if the original phone is gone. Coverage depends on recognized Gmail headers.
-- **Check the result.** The app separates new Gmail confirmations from existing matches and items that need review. Two distinct texts sent in the same second can require manual checking.
+- **Back up** SMS, MMS, supported attachments and optional call history. Backup checks Gmail for existing copies before you approve a batch. You can try up to ten items first.
+- **Browse → Scan Gmail** builds a searchable conversation list. This separate scan is optional for backup. Search by person, message or year. The icons beside **Conversations** open media or refresh the list.
+- **Check the result.** Tap the unconfirmed count to see which items were skipped or still need a Gmail check, why and what to do next. The app checks for an existing copy before retrying an uncertain upload.
+- **Schedule backups** under **Settings → Automatic backups**. See the last result and next eligible attempt. Android controls the exact timing.
 
 RCS coverage varies by phone and messaging app. A conversation may appear as MMS or be absent. This build does not import WhatsApp, LINE or textPlus. Recovery checks are read-only. The app cannot write messages back to your phone.
 
 ## First backup and verification
 
 1. Read the [account and permission requirements](docs/SETUP.md). Use a dedicated Google app password. Never enter your regular Google password.
-2. Open the signed APK on Android. If you downloaded the ZIP, extract the APK first. The separate GitHub source archives are for developers.
+2. Open the signed APK on Android. If you downloaded the ZIP, extract the APK first. The source ZIP contains code for developers.
 3. Choose **Backup → More options → Try up to 10 items**. This sends real messages to Gmail. [Check the copies and attachments](docs/SETUP.md#write-a-small-batch-and-verify-it) and scan the same range again. Keep your originals even when the counts match.
 
 ## Support SMS Archive
 
-If SMS Archive helped you keep a conversation you care about, you can [buy me a coffee on Ko-fi](https://ko-fi.com/chewjw). Every feature is free, and tips are optional.
+You can [buy me a coffee on Ko-fi](https://ko-fi.com/chewjw) here or in **Settings**. Every feature is free, and tips are optional.
 
 ## Build from source
 
-Use a reviewed checkout with JDK 17 and Android SDK 35. No signing secrets are required for a local debug build.
+Use the [RC3 source](https://github.com/chewjw1/message-archive/tree/v4.0.0-rc03) with JDK 17 and Android SDK 35. No signing secrets are required for a local debug build.
 
 ```sh
 ./gradlew :app:assembleDebug

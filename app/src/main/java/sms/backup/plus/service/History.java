@@ -108,8 +108,16 @@ final class History implements AutoCloseable {
             codes.putAll(targets);
         }
     }
+    // An owner setting can disambiguate an existing recipient list. Invalidate
+    // just this display index, including across processes, without a Gmail scan.
+    void markOwner(){
+        db.execSQL("INSERT OR REPLACE INTO sweep3172 VALUES(3,?,0)",new Object[]{ownerStamp});
+    }
+    private static final String NO_OWNER=Match.sha("");
+    private String ownerStamp=NO_OWNER;
     boolean published(){
-        return DatabaseUtils.longForQuery(db,"SELECT count(*) FROM snapshot WHERE g=? AND d=? AND layout=1",args(gen,stamp))==1;
+        return DatabaseUtils.longForQuery(db,"SELECT count(*) FROM snapshot WHERE g=? AND d=? AND layout=1 "+
+            "AND COALESCE((SELECT scope FROM sweep3172 WHERE slot=3),?)=?",args(gen,stamp,NO_OWNER,ownerStamp))==1;
     }
     private GroupRoster roster(String id,String current){
         if(SealedFields.protectedValue(current))return GroupRoster.unpack(c.fields.get("roster/"+id,current));
@@ -121,6 +129,7 @@ final class History implements AutoCloseable {
         gen=c.number("active");stamp=c.number("date");zone=c.value("zone");
         compared=c.number("phone")==1;
         if(gen==0)throw new IllegalStateException("No saved coverage");
+        ownerStamp=GroupWorker.owner(c.ctx);
         syncCodes();
         if(published())return;
         progress.update(0);codes=null;
@@ -130,6 +139,7 @@ final class History implements AutoCloseable {
             if(published()){db.setTransactionSuccessful();return;}
             advanceCodes();
             db.delete("snapshot",null,null);db.delete("routes",null,null);db.delete("names",null,null);db.delete("totals",null,null);
+            Set<String> own=NameBook.ownNumbers(c.ctx);
             boolean cachedGroups=DatabaseUtils.longForQuery(db,"SELECT EXISTS(SELECT 1 FROM rosters317)",null)!=0;
             Map<String,String> links=connections();
             Map<String,String> tokens=new HashMap<>();
@@ -145,8 +155,19 @@ final class History implements AutoCloseable {
                             rows++;after=x.getLong(0);
                             String id=x.getString(2),addr=c.fields.get("addr",x.getString(3)),title=c.fields.get("title",x.getString(4)),kind=x.getString(8),detail=x.getString(9);
                             String base=Threads.identity(addr,detail,kind,id);
-                            GroupRoster group=base.startsWith("g?/")&&detail.startsWith("Received · Group")
+                            // Some providers include the sending device in its own To
+                            // list. Remove only an explicitly configured number, and
+                            // only from a complete list with at least two peers left.
+                            if(!own.isEmpty()&&base.startsWith("g/")&&detail.startsWith("Sent · Group")){
+                                List<String> peers=new ArrayList<>(Arrays.asList(base.substring(2).split(",")));
+                                if(peers.removeAll(own)&&peers.size()>=2){
+                                    base="g/"+String.join(",",peers);
+                                    addr=String.join(", ",peers);
+                                }
+                            }
+                            GroupRoster group=base.startsWith("g?/")
                                 &&(cachedGroups||SealedFields.protectedValue(x.getString(11)))?roster(id,x.getString(11)):null;
+                            if(group!=null)group=group.resolve(own,addr);
                             String speaker=title;
                             if(group!=null){base=group.key;addr=group.address;title=group.title;}
                             boolean legacy=base.startsWith("u/")&&("MMS".equals(kind)||"RCS".equals(kind))&&PHONE.matcher(addr).matches();
@@ -179,7 +200,7 @@ final class History implements AutoCloseable {
             db.execSQL("DELETE FROM parts WHERE id NOT IN (SELECT id FROM routes)");
             db.execSQL("DELETE FROM rosters317 WHERE id NOT IN (SELECT id FROM routes)");
             db.execSQL("DELETE FROM offline WHERE id NOT IN (SELECT id FROM routes)");
-            check();db.execSQL("INSERT INTO snapshot VALUES(?,?,1)",new Object[]{gen,stamp});
+            check();markOwner();db.execSQL("INSERT INTO snapshot VALUES(?,?,1)",new Object[]{gen,stamp});
             db.setTransactionSuccessful();
         }finally{db.endTransaction();}
     }

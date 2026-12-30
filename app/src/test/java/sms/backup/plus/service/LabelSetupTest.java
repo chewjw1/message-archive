@@ -123,7 +123,7 @@ public class LabelSetupTest {
             ui.ui.capture(a,"setup-labels");
             ui.click(a,"Set up Gmail labels");
             AlertDialog d=ShadowAlertDialog.getLatestAlertDialog();
-            assertTrue((d.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0);
+            assertTrue((d.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)==0);
             assertTrue(Design3111Test.visible(d.getWindow().getDecorView()).contains("SMS and Call log"));
             d.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();shadowOf(Looper.getMainLooper()).idle();
             assertNull(shadowOf(a).getNextStartedService());

@@ -56,7 +56,7 @@ final class Privacy315 {
             "\nCoverage scan running  "+InventoryRun.busy()+
             "\nAutomatic backup enabled  "+(p.getLong("auto",0)>0)+"\n";
     }
-    static void safe(AlertDialog d){ConversationActivity.secure(d);d.show();}
+    static void safe(AlertDialog d){d.show();}
     static void diagnostics(ArchiveActivity a){
         String text=report(a);
         safe(new AlertDialog.Builder(a).setTitle("Review diagnostic report")

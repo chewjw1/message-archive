@@ -52,9 +52,9 @@ public class Removal3191Test {
     }
     @Test public void settingsKeepsIndexDiagnosticsAndNoChatTools(){
         try(var ctrl=Robolectric.buildActivity(ArchiveActivity.class).setup()){
-            var a=ctrl.get();ui.click(a,"Settings");ui.click(a,"Advanced tools");
+            var a=ctrl.get();ui.click(a,"Settings");ui.click(a,"Data & privacy");
             assertNull(ui.find(a,"Google Talk history"));assertNotNull(ui.find(a,"Backup index"));
-            assertNotNull(ui.find(a,"RCS diagnostics"));assertNotNull(ui.find(a,"Photo previews"));
+            assertNull(ui.find(a,"RCS diagnostics"));assertNotNull(ui.find(a,"Help"));assertNotNull(ui.find(a,"Offline access & photos"));
         }
     }
     private List<String> years(Browser310Test.Browser a)throws Exception{

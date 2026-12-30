@@ -29,7 +29,7 @@ public class Archive319Test {
             idx.page("[Gmail]/All Mail",515,998877,590000,590000,Collections.emptyList());
         }
         try(ActivityController<ArchiveActivity> controller=Robolectric.buildActivity(ArchiveActivity.class).setup()){
-            ArchiveActivity a=controller.get();ui.click(a,"Settings");assertNotNull(ui.find(a,"Photo previews"));
+            ArchiveActivity a=controller.get();ui.click(a,"Settings");assertNotNull(ui.find(a,"Offline access & photos"));
         }
         screen.f.intact();
         try(Catalog catalog=new Catalog(ui.app,EMAIL)){

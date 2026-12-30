@@ -14,6 +14,7 @@ final class HistoryMail {
     final Mailbox.Guard guard;
     HistoryMail(IMAPProtocol p,Mailbox.Guard guard){this.p=p;this.guard=guard;}
     private static Match.Stop invalid(){return new Match.Stop("Gmail changed. Try opening this page again.");}
+    private static final class SearchRejected extends Exception{}
     Response[] request(String cmd,Argument a)throws Exception{
         guard.check();
         Response[] rr=p.command(cmd,a);
@@ -21,6 +22,8 @@ final class HistoryMail {
         if(rr==null||rr.length==0)throw invalid();
         for(int i=0;i<rr.length;i++){
             Response r=rr[i];
+            if(i==0&&rr.length==1&&r!=null&&r.isTagged()&&r.isBAD()&&cmd.startsWith("UID SEARCH OR "))
+                throw new SearchRejected();
             if(r==null||r.isBYE()||r.isNO()||r.isBAD()||r.isContinuation()||r.isTagged()!=(i+1==rr.length)||
               r.isTagged()&&!r.isOK()||r.isOK()&&r.toString().toUpperCase(Locale.ROOT).contains("[UIDVALIDITY "))throw invalid();
             if(r instanceof IMAPResponse){
@@ -93,6 +96,25 @@ final class HistoryMail {
     private List<FetchResponse> selected(List<String> ids,String fields)throws Exception{
         return selected(ids,fields,2);
     }
+    static final int TEXT_LIMIT=16*1024;
+    static final class TextRow {
+        final long uid;
+        final byte[] complete;
+        TextRow(long uid,byte[] complete){this.uid=uid;this.complete=complete;}
+    }
+    // Fetch at most one bounded prefix for each requested text. Large messages still
+    // use the range reader and only a complete literal can enter the text parser.
+    Map<String,TextRow> texts(List<String> ids)throws Exception{
+        Map<String,TextRow> page=new LinkedHashMap<>();
+        for(FetchResponse f:selected(ids," RFC822.SIZE BODY.PEEK[]<0."+TEXT_LIMIT+">",3)){
+            RFC822SIZE size=f.getItem(RFC822SIZE.class);
+            BODY body=f.getItem(BODY.class);
+            if(size==null||size.size<=0||body==null||body.getOrigin()!=0||!"".equals(body.getSection())||
+                body.getByteArray()==null||body.getByteArray().getCount()!=Math.min(TEXT_LIMIT,size.size))throw invalid();
+            page.put(id(f),new TextRow(f.getItem(UID.class).uid,size.size<=TEXT_LIMIT?body.getByteArray().getNewBytes():null));
+        }
+        return page;
+    }
     Map<String,Long> resolve(List<String> ids)throws Exception{
         Map<String,Long> uids=new LinkedHashMap<>();
         for(FetchResponse f:selected(ids,"",1))uids.put(id(f),f.getItem(UID.class).uid);
@@ -119,19 +141,37 @@ final class HistoryMail {
         for(FetchResponse f:batch)if(!wanted.remove(id(f))||f.getItemCount()!=items)throw invalid();
         return batch;
     }
+    // Ask for thread references only for already identified group messages.
+    // Do not add References to the initial whole-mailbox scan.
+    private static final String GROUP_FIELDS=InventoryWire.FIELDS.replace(" FROM TO ",
+        " FROM TO CC BCC X-SMSSYNC-THREAD REFERENCES ");
     Map<String,byte[]> groupHeaders(List<String> ids)throws Exception{
+        if(ids.size()>BATCH||new HashSet<>(ids).size()!=ids.size())throw invalid();
+        for(String id:ids)LetterReader.validate(id);
         Map<String,byte[]> out=new LinkedHashMap<>();
-        for(FetchResponse f:selected(ids,InventoryWire.FIELDS)){
-            BODY body=f.getItem(BODY.class);
-            if(body==null||!body.isHeader()||body.getOrigin()!=-1||
-                !body.getSection().toUpperCase(Locale.ROOT).startsWith("HEADER.FIELDS (")||
-                body.getByteArray()==null)throw invalid();
-            // The protocol and exact message ID are already verified. An unreadable
-            // individual header remains isolated and cannot block older conversations.
-            if(body.getByteArray().getCount()>32768)continue;
-            byte[] header=body.getByteArray().getNewBytes();
-            if(header.length<2||header[header.length-2]!=13||header[header.length-1]!=10)continue;
-            out.put(id(f),header);
+        // Bound the depth of nested IMAP OR searches on large groups. The server
+        // can reject a deep expression even when the individual IDs are valid.
+        for(int i=0;i<ids.size();i+=6){
+            List<String> part=ids.subList(i,Math.min(ids.size(),i+6));
+            List<FetchResponse> data;
+            try{data=selected(part,GROUP_FIELDS);}
+            catch(SearchRejected rejected){
+                if(part.size()==1)throw rejected;
+                data=new ArrayList<>();
+                for(String id:part)data.addAll(selected(Collections.singletonList(id),GROUP_FIELDS));
+            }
+            for(FetchResponse f:data){
+                BODY body=f.getItem(BODY.class);
+                if(body==null||!body.isHeader()||body.getOrigin()!=-1||
+                    !body.getSection().toUpperCase(Locale.ROOT).startsWith("HEADER.FIELDS (")||
+                    body.getByteArray()==null)throw invalid();
+                // The protocol and exact message ID are already verified. An unreadable
+                // individual header remains isolated and cannot block older conversations.
+                if(body.getByteArray().getCount()>32768)continue;
+                byte[] header=body.getByteArray().getNewBytes();
+                if(header.length<2||header[header.length-2]!=13||header[header.length-1]!=10)continue;
+                out.put(id(f),header);
+            }
         }
         return out;
     }

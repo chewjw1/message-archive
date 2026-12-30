@@ -30,5 +30,7 @@
     <string name="mms">MMS</string>
     <string name="calllog">Call log</string>
     <string name="private_filter_profile" translatable="false">Automatic filters  ·  %1$s</string>
+    <string name="result_page">Page %1$s</string>
+    <string name="save_viewed_texts">Save viewed texts</string>
     <string name="prepare_photo_previews">Prepare previews while charging on unmetered Wi-Fi</string>
 </resources>

@@ -16,7 +16,7 @@ final class GroupSweep {
     long before;
     int moved;
     static String scope(History h,String owner){
-        return Match.sha("groups-1/"+h.c.number("active")+"/"+h.c.number("date")+"/"+owner);
+        return Match.sha("groups-3/"+h.c.number("active")+"/"+h.c.number("date")+"/"+owner);
     }
     static long checkpoint(History h,String scope){
         try(Cursor x=h.db.rawQuery("SELECT next_r FROM sweep3172 WHERE slot=1 AND scope=?",args(scope))){
@@ -37,7 +37,8 @@ final class GroupSweep {
         int visited=0;
         Map<String,Threads.Item> batch=new LinkedHashMap<>();
         try(Cursor rows=h.c.db().rawQuery("SELECT r,id FROM source INDEXED BY by_source "+
-            "WHERE g=? AND src=0 AND r<? AND t='MMS' AND detail LIKE 'Received · Group%' "+
+            "WHERE g=? AND src=0 AND r<? AND t IN ('MMS','RCS') "+
+            "AND (detail LIKE 'Received · Group%' OR detail LIKE 'Sent · Group%') "+
             "AND k<>'' AND (base='' OR base IS NULL) ORDER BY r DESC LIMIT 256",args(h.c.number("active"),before))){
             while(rows.moveToNext()){
                 cursor=rows.getLong(0);visited++;
@@ -50,11 +51,12 @@ final class GroupSweep {
         }
         final long next=visited==0?0:cursor;
         guard.check();
-        Map<String,GroupRoster> changes=Collections.emptyMap();
+        Map<String,GroupRoster> changes=repair.cached(batch,owners);
+        batch.keySet().removeAll(changes.keySet());
         if(!batch.isEmpty()){
             Map<String,byte[]> headers=source.headers(new ArrayList<>(batch.keySet()));
             guard.check();
-            changes=repair.verify(batch,headers,owners);
+            changes.putAll(repair.verify(batch,headers,owners));
         }
         final long previous=before;
         moved+=repair.apply(changes,guard,()->{

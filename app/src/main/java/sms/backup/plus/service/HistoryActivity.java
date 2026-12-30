@@ -92,7 +92,7 @@ public class HistoryActivity extends LocalScreen {
         if(person==null||name==null||!("stats".equals(mode)||"search".equals(mode)||"media".equals(mode))){
             finish();return;
         }
-        if(mode.equals("media"))Privacy315.mediaChoice(this,()->{if(active&&content!=null)reload();});
+        protectMessages(mode.equals("media"));
         if(mode.equals("search")&&person.isEmpty()){
             BrowseSearch query=BrowseSearch.take(getIntent().getStringExtra("searchTicket"),GroupWorker.session(prefs),year);
             if(query!=null){term=query.text;local=query.local;submitted=true;}
@@ -152,6 +152,7 @@ public class HistoryActivity extends LocalScreen {
     }
     private void reload(){
         if(!active||!same())return;
+        protectMessages(mode.equals("media"));
         root.removeAllViews();scroll.scrollTo(0,0);
         String heading=mode.equals("stats")?"Conversation stats":mode.equals("media")?"Media & texts":"Search messages";
         ui.subhead(root,heading,this::finish);
@@ -185,7 +186,7 @@ public class HistoryActivity extends LocalScreen {
         start(id->{String target=h.jump(person,epoch);post(id,()->{if(!target.isEmpty())jump(target);});});
     }
     private void dialog(AlertDialog.Builder b){
-        dismiss();popup=b.create();ConversationActivity.secure(popup);popup.show();
+        dismiss();popup=b.create();if((getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0)ConversationActivity.secure(popup);popup.show();
     }
     private EditText input(String hint){
         EditText e=new EditText(this);e.setHint(hint);e.setTextSize(16);e.setTextColor(NAVY);e.setHintTextColor(MUTED);
@@ -307,7 +308,7 @@ public class HistoryActivity extends LocalScreen {
     Letter preview(LetterReader client,String id)throws Exception{return client.read(id);}
     private void runSearch(int skip){
         final String q=term;final boolean saved=local;
-        busy(saved?"Searching this phone…":"Searching Gmail…");
+        busy(saved?"Searching this phone…":"Searching Gmail…");protectMessages(false);
         boolean again=stream!=null&&reader!=null;
         SearchPage page=again?stream:new SearchPage();
         start(again,id->{
@@ -342,24 +343,32 @@ public class HistoryActivity extends LocalScreen {
                 for(Threads.Item row:out)previews.put(row.id,result(row));
                 if(more)action(content,"More matches",false,()->runSearch(skip+12));
             });
-            if(!saved){
-                List<Threads.Item> pending=new ArrayList<>();
-                for(Threads.Item row:out)if(row.bits==TEXT||row.kind.equals("SMS"))pending.add(row);
-                client.messages(pending);
-            }
+            // Show cached hits immediately. Resolve only the missing texts in
+            // Gmail, even when the page mixes cached and uncached results.
+            List<Threads.Item> pending=new ArrayList<>();
             for(Threads.Item row:out){
                 guard(id);
-                String str=offline.get(row.id);
-                if(str==null&&!saved&&(row.bits==TEXT||row.kind.equals("SMS"))){
-                    try{
-                        Letter l=preview(client,row.id);
-                        if(ConversationActivity.corresponds(row,l)&&l.complete)str=l.text;
-                    }catch(Exception e){continue;}
-                }
-                if(str==null||str.isEmpty())continue;
-                String value=snippet(str,q);
-                post(id,()->{TextView t=previews.get(row.id);if(t!=null){t.setText(value);t.setVisibility(View.VISIBLE);}});
+                String cached=offline.get(row.id);
+                if(cached!=null)showSnippet(id,previews,row,cached,q);
+                else if(!saved&&(row.bits==TEXT||row.kind.equals("SMS")))pending.add(row);
             }
+            if(pending.isEmpty())return;
+            client.messages(pending);
+            for(Threads.Item row:pending){
+                guard(id);
+                try{
+                    Letter l=preview(client,row.id);
+                    if(ConversationActivity.corresponds(row,l)&&l.complete)showSnippet(id,previews,row,l.text,q);
+                }catch(Exception unavailable){ /* A failed snippet leaves the matching row available. */ }
+            }
+        });
+    }
+    private void showSnippet(int id,Map<String,TextView> previews,Threads.Item row,String text,String query){
+        if(text==null||text.isEmpty())return;
+        String value=snippet(text,query);
+        post(id,()->{
+            TextView t=previews.get(row.id);
+            if(t!=null){protectMessages(true);t.setText(value);t.setVisibility(View.VISIBLE);}
         });
     }
     static String snippet(String text,String phrase){

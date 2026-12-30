@@ -24,12 +24,20 @@ public class ConversationActivity extends LocalScreen {
     private final SharedPreferences.OnSharedPreferenceChangeListener changed=(p,k)->{
         if(!same())exit();else if(GroupWorker.CHANGED.equals(k))groupChange();
     };
-    private final Runnable repaintGroups=()->refreshGroups();
+    private final Runnable repaintGroups=this::refreshGroups;
+    private boolean pendingGroups;
     private void groupChange(){
         main.removeCallbacks(repaintGroups);main.postDelayed(repaintGroups,400);
     }
     private void refreshGroups(){
-        if(active&&!opened&&!leaving&&scroll.getScrollY()==0&&same())load();
+        if(!active||opened||leaving||!same())return;
+        // A background batch can finish while the visible page is in flight.
+        // Redrawing here would cancel that lookup and could also move the list
+        // under a finger. Coalesce updates until both operations have finished.
+        if(scroll.getScrollY()!=0||checkingGroups.getVisibility()==View.VISIBLE){
+            pendingGroups=true;return;
+        }
+        load();
     }
     private SharedPreferences prefs;
     private String email,login;
@@ -42,6 +50,12 @@ public class ConversationActivity extends LocalScreen {
     private LetterReader pictureReader;
     private final Set<String> scanned=new HashSet<>();
     private final Map<String,ImageView> pictures=new HashMap<>();
+    private final android.util.LruCache<String,String> textMemory=new android.util.LruCache<String,String>(512*1024){
+        @Override protected int sizeOf(String key,String value){return 64+2*(key.length()+value.length());}
+    };
+    private final GalleryPreviews.Memory photoMemory=new GalleryPreviews.Memory(6*1024*1024);
+    private void releaseMemory(){textMemory.evictAll();photoMemory.evictAll();}
+    @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(level>=10)releaseMemory();}
     private Button earlier;
     private LinearLayout footer;
     private Catalog db;
@@ -83,11 +97,26 @@ public class ConversationActivity extends LocalScreen {
         }
         setContentView(holder);
     }
+    private ProgressBar checkingGroups;
+    private LinearLayout yearSlot;
     private void header(){
         top.removeAllViews();nav.setVisibility(tab&&!opened?View.VISIBLE:View.GONE);
         if(opened)return;
-        if(tab){ui.heading(top,"Conversations");ui.space(top,6);}
-        else ui.subhead(top,"Conversations",this::up);
+        LinearLayout row=ui.box(top,true);ui.pad(row,0,5,0,5);
+        if(!tab){
+            Button back=ui.iconButton(row,"Back","back",this::up);
+            ((LinearLayout.LayoutParams)back.getLayoutParams()).setMarginStart(-px(10));
+        }
+        boolean narrow=ui.largeText()||getResources().getConfiguration().screenWidthDp<360;
+        TextView heading=ui.text(row,"Conversations",narrow||!tab?23:27,NAVY,640);
+        ui.weight(heading);heading.setAccessibilityHeading(true);ui.pad(heading,0,7,0,7);
+        if(published==0)return;
+        if(ui.largeText())row=ui.box(top,true);
+        Button gallery=ui.iconButton(row,"Media","gallery",()->explore("media"));
+        gallery.setTooltipText("Media");
+        Button refresh=ui.iconButton(row,"Refresh","refresh",()->scanConversations(true));
+        refresh.setTooltipText("Refresh · Last checked "+date(stamp,"MMM d, h:mm a"));
+        ((LinearLayout.LayoutParams)refresh.getLayoutParams()).setMarginEnd(-px(10));
     }
     private EditText input;
     private int year,listYear,page,listPage;
@@ -111,7 +140,7 @@ public class ConversationActivity extends LocalScreen {
         media=new AttachmentViewer(this);
         header();
         if(!same()){label(root,"Connect Gmail to see your saved conversations.",16,MUTED,false);return;}
-        Privacy315.mediaChoice(this,()->{if(active){scanned.clear();preparePhotos();}});
+
         year=listYear=getIntent().getIntExtra("year",0);
         anchor=getIntent().getStringExtra("anchor");
         if(anchor==null)anchor="";
@@ -124,12 +153,19 @@ public class ConversationActivity extends LocalScreen {
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);input.setSaveEnabled(false);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(96)});
-        input.setHint("Name, number or message");input.setContentDescription("Search conversations and saved texts");
+        input.setHint("Search");input.setContentDescription("Search conversations and saved texts");
         input.setBackground(null);input.setSingleLine(true);input.setMinHeight(px(50));
         input.setCompoundDrawablesRelativeWithIntrinsicBounds(ui.icon("search",MUTED,19),null,null,null);
         input.setCompoundDrawablePadding(px(9));ui.pad(input,12,9,6,9);
         Button clear=ui.iconButton(field,"Clear search","x",()->input.setText(""));
         clear.setVisibility(View.GONE);
+        yearSlot=ui.box(field,true);yearSlot.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
+        checkingGroups=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        checkingGroups.setIndeterminate(true);checkingGroups.setContentDescription("Updating group conversations");
+        checkingGroups.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(TEAL));
+        checkingGroups.setVisibility(View.INVISIBLE);
+        LinearLayout.LayoutParams indicator=new LinearLayout.LayoutParams(-1,px(3));
+        indicator.topMargin=px(5);indicator.bottomMargin=px(2);tools.addView(checkingGroups,indicator);
         input.addTextChangedListener(new TextWatcher(){
             @Override public void beforeTextChanged(CharSequence s,int i,int n,int a){}
             @Override public void onTextChanged(CharSequence s,int i,int n,int a){}
@@ -143,6 +179,7 @@ public class ConversationActivity extends LocalScreen {
         input.setOnEditorActionListener((v,a,e)->{if(a!=EditorInfo.IME_ACTION_SEARCH)return false;hide();load();return true;});
         body=ui.box(root,false);
         scroll.setOnScrollChangeListener((v,x,y,ox,oy)->{
+            if(!opened&&y==0&&pendingGroups)groupChange();
             if(stable.adjusting()||!touched||!opened||!active||view==null||panel!=null||extending||windows.isEmpty())return;
             if(y<oy&&y<=px(140))extend(true);
             else if(y>oy&&root.getHeight()-y-scroll.getHeight()<=px(160))extend(false);
@@ -179,20 +216,21 @@ public class ConversationActivity extends LocalScreen {
     private boolean same(){return !email.isEmpty()&&email.equals(prefs.getString("account",""))&&prefs.contains("sealed")&&login.equals(Backfill.login(prefs));}
     private void exit(){
         if(leaving)return;
-        leaving=true;cancel();if(media!=null)media.dismiss();root.removeAllViews();finish();
+        leaving=true;cancel();releaseMemory();if(media!=null)media.dismiss();root.removeAllViews();finish();
     }
     @Override public void onResume(){
         super.onResume();if(body==null)return;
         if(!same()){exit();return;}
         active=true;
+        if(!opened)checkedGroups="";
         if(panel!=null)return;
         if(view==null)load();else readPage();
     }
     @Override public void onPause(){
-        active=false;extending=false;cancel();if(checking)pausedPreview();if(media!=null)media.pause();super.onPause();
+        active=false;extending=false;cancel();releaseMemory();if(checking)pausedPreview();if(media!=null)media.pause();super.onPause();
     }
     @Override protected void onDestroy(){
-        leaving=true;cancel();if(dialog!=null)dialog.dismiss();
+        leaving=true;cancel();releaseMemory();if(dialog!=null)dialog.dismiss();
         if(media!=null)media.dismiss();prefs.unregisterOnSharedPreferenceChangeListener(changed);
         io.shutdownNow();photos.shutdownNow();
         // Local query and close share the same worker. Never close a cursor under a running query.
@@ -230,10 +268,12 @@ public class ConversationActivity extends LocalScreen {
     private void load(){
         if(!active||!same())return;
         cancel();int token=ticket;
+        main.removeCallbacks(repaintGroups);pendingGroups=false;
         if(opened)hide();
         stable.reset();header();
         media.dismiss();touched=false;extending=false;windows.clear();segments.clear();view=null;loaded.clear();pictures.clear();slots.clear();links.clear();
-        scroll.scrollTo(0,0);body.removeAllViews();tools.setVisibility(opened?View.GONE:View.VISIBLE);
+        checkingGroups.setVisibility(View.INVISIBLE);
+        scroll.scrollTo(0,0);body.removeAllViews();protectMessages(opened);tools.setVisibility(opened||published==0?View.GONE:View.VISIBLE);
         TextView progress=label(body,"Opening saved messages…",15,MUTED,false);
         final boolean inside=opened;
         final String q=term,k=key,id=anchor;final int y=year,p=inside?page:listPage;
@@ -242,7 +282,7 @@ public class ConversationActivity extends LocalScreen {
             try{
                 if(db==null){db=new Catalog(getApplicationContext(),email);threads=new History(db);savedText=saved(threads);}
                 long gen=db.number("active"),saved=db.number("date");
-                if(gen==0){deliver(token,this::noData);return;}
+                if(gen==0){boolean draft=db.number("draft")>0;deliver(token,()->noData(draft));return;}
                 threads.prepare(n->{
                     if(!live(token))throw new IllegalStateException();
                     String line=n==0?"Organizing saved conversations…":num(n)+" messages organized on this phone";
@@ -254,10 +294,11 @@ public class ConversationActivity extends LocalScreen {
                 deliver(token,()->{
                     try{zone=ZoneId.of(inside?v.zone:result.zone);}catch(RuntimeException ignored){zone=ZoneId.systemDefault();}
                     body.removeAllViews();
+                    if(published!=gen||stamp!=saved)releaseMemory();
                     published=gen;stamp=saved;
                     if(inside)conversation(v,id);
                     else{
-                        list(result);
+                        header();tools.setVisibility(View.VISIBLE);list(result);
                         if(listPosition>0){int pos=listPosition;listPosition=0;scroll.post(()->{if(!opened&&live(token))scroll.scrollTo(0,pos);});}
                     }
                 });
@@ -267,10 +308,44 @@ public class ConversationActivity extends LocalScreen {
             });}
         });
     }
-    private void noData(){
-        body.removeAllViews();tools.setVisibility(View.VISIBLE);
-        label(body,"Finish your first Gmail scan to see conversations.",16,NAVY,false);
-        ui.row(body,"By year","calendar",()->startActivity(new Intent(this,InventoryActivity.class)));
+    private void scanConversations(boolean estimate){
+        if(!active||!same())return;
+        Intent intent=new Intent(this,InventoryActivity.class);
+        if(estimate)intent.putExtra(InventoryActivity.BROWSE_SCAN,InventoryActivity.binding(prefs));
+        startActivity(intent);
+    }
+    private void noData(boolean draft){
+        published=0;header();releaseMemory();body.removeAllViews();protectMessages(false);tools.setVisibility(View.GONE);
+        boolean scanning=InventoryRun.busy(),blocked=!scanning&&InventoryRun.blocked(this);
+        LinearLayout card=ui.box(body,false);card.setBackground(bg(CANVAS,20));ui.pad(card,18,21,18,18);
+        TextView title=ui.text(card,scanning?"Scanning Gmail":draft?"Continue your scan":"Find your conversations",22,NAVY,620);
+        title.setCompoundDrawablesRelativeWithIntrinsicBounds(null,ui.icon("message",TEAL,38),null,null);
+        title.setCompoundDrawablePadding(px(15));title.setAccessibilityHeading(true);ui.space(card,9);
+        String why=scanning?"See progress or pause this scan. Conversations will appear here when it finishes.":
+            blocked?(Backfill.exists(prefs)?"Finish the queued backup first. A paused backup still holds your place.":"Finish the current check, then scan Gmail here."):
+            "Scan Gmail to browse your messages. This won’t upload anything.";
+        label(card,why,15,MUTED,false);ui.space(card,12);
+        Button next=ui.button(card,scanning?"View scan progress":draft?"Resume scan":"Scan Gmail",true,()->scanConversations(true));
+        next.setEnabled(!blocked);next.setAlpha(blocked?.48f:1f);
+        if(!scanning&&!blocked){
+            ui.space(body,14);
+            LinearLayout previews=ui.box(body,!ui.largeText());
+            for(String[] feature:new String[][]{{"Search messages","search"},{"Photos and videos","photo"}}){
+                Button b=ui.button(previews,feature[0],false,()->{});
+                if(!ui.largeText())ui.weight(b);
+                b.setCompoundDrawablesRelativeWithIntrinsicBounds(null,ui.icon(feature[1],MUTED,23),null,null);
+                b.setBackground(null);b.setEnabled(false);b.setTextColor(MUTED);b.setTextSize(14);
+                ui.pad(b,4,10,4,10);
+            }
+        }
+        if(blocked||scanning)watchScan(scanning,ticket);
+    }
+    private void watchScan(boolean scanning,int token){
+        main.postDelayed(()->{
+            if(!active||leaving||!live(token))return;
+            if(scanning!=InventoryRun.busy()||!InventoryRun.blocked(this))load();
+            else watchScan(scanning,token);
+        },1200);
     }
     static String period(int year){return year==0?"All years":year<0?"Undated":Integer.toString(year);}
     private Button choose(List<Integer> years,LinearLayout parent){
@@ -280,7 +355,7 @@ public class ConversationActivity extends LocalScreen {
             dialog=new AlertDialog.Builder(this).setTitle("Choose year").setItems(names,(d,i)->{
                 year=all.get(i);page=0;anchor="";if(!opened){listYear=year;listPage=0;}load();
             }).create();
-            secure(dialog);dialog.show();
+            if((getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0)secure(dialog);dialog.show();
         });
         b.setTextColor(TEAL);b.setContentDescription("Choose year, "+period(year));
         b.setCompoundDrawablesRelativeWithIntrinsicBounds(ui.icon("calendar",TEAL,20),null,ui.icon("down",TEAL,18),null);
@@ -297,32 +372,47 @@ public class ConversationActivity extends LocalScreen {
     Map<String,byte[]> recipientHeaders(LetterReader source,List<String> ids)throws Exception{
         return source.browse().groupHeaders(ids);
     }
-    // Prioritize the visible list. Background work continues from its own cursor.
+    // Repair the visible page even if an earlier version marked its sweep
+    // complete. A worker may be far back in history. Both writers recheck the
+    // current route inside the same serialized transaction before moving it.
     private void groupProgress(Threads.Page data){
-        if(!term.isEmpty()||!GroupRepair.relevant(data)||GroupWorker.busy(prefs)||GroupWorker.REPAIRING.get())return;
-        String scope=year+"/"+listPage+"/"+term;
+        if(!GroupRepair.relevant(data)||!term.isEmpty()||!same())return;
+        int token=ticket;
+        if(GroupWorker.busy(prefs)){
+            main.postDelayed(()->{if(live(token)&&active&&!opened)groupProgress(data);},1800);
+            return;
+        }
+        String owner=GroupWorker.owner(this);
+        String scope=published+"/"+stamp+"/"+owner+"/"+year+"/"+listPage;
         if(scope.equals(checkedGroups))return;
         checkedGroups=scope;
-        final int token=ticket,y=year;
-        final String q=term,stamp=GroupWorker.owner(this);
-        final LetterReader access=new LetterReader(this,email);
+        int y=year;
+        LetterReader access=new LetterReader(this,email);
         groupReader=access;
         Mailbox.Guard guard=()->{
-            if(!live(token)||groupReader!=access||GroupWorker.busy(prefs)||!stamp.equals(GroupWorker.owner(this)))
+            if(!live(token)||groupReader!=access||GroupWorker.busy(prefs)||!owner.equals(GroupWorker.owner(this)))
                 throw new Match.Stop("Grouping stopped.");
         };
+        checkingGroups.setVisibility(View.VISIBLE);
         loader.execute(()->{
+            boolean sent=false;
             try{
                 guard.check();
-                if(GroupSweep.checkpoint(threads,GroupSweep.scope(threads,stamp))==0){access.close();return;}
                 GroupRepair repair=new GroupRepair(threads);
-                Map<String,Threads.Item> candidates=repair.candidates(data,q,y);
+                Map<String,Threads.Item> candidates=repair.candidates(data,"",y);
                 guard.check();
-                if(candidates.isEmpty()){access.close();return;}
-                Set<String> self=new HashSet<>(new NameBook(getApplicationContext()).self);
+                if(candidates.isEmpty())return;
+                Set<String> self=NameBook.ownNumbers(getApplicationContext());
+                Map<String,GroupRoster> cached=repair.cached(candidates,self);
+                candidates.keySet().removeAll(cached.keySet());
+                if(repair.apply(cached,guard)>0){
+                    deliver(token,()->{checkedGroups="";pendingGroups=true;});
+                    return;
+                }
+                if(candidates.isEmpty())return;
                 io.execute(()->{
-                    if(!GroupWorker.REPAIRING.compareAndSet(false,true)){access.close();return;}
                     Map<String,GroupRoster> changes=new LinkedHashMap<>();
+                    boolean interrupted=false;
                     try{
                         List<String> ids=new ArrayList<>(candidates.keySet());
                         for(int n=0;n<ids.size();n+=HistoryMail.BATCH){
@@ -333,24 +423,65 @@ public class ConversationActivity extends LocalScreen {
                             if(!part.containsAll(response.keySet()))throw new Match.Stop("Unexpected group message.");
                             changes.putAll(repair.verify(candidates,response,self));
                         }
-                    }catch(Exception ignored){/* The background pass retries remaining rows. */}
-                    finally{access.close();GroupWorker.REPAIRING.set(false);}
-                    if(!live(token)||changes.isEmpty())return;
+                    }catch(Exception ignored){interrupted=true;}
+                    finally{access.close();}
+                    boolean retry=interrupted;
+                    if(!live(token))return;
                     try{loader.execute(()->{
+                        boolean committed=false;
                         try{
                             guard.check();
-                            if(repair.apply(changes,guard)>0)deliver(token,this::refreshGroups);
-                        }catch(Exception stopped){/* The saved pass will resume. */}
-                    });}catch(RejectedExecutionException closed){/* Activity closed. */}
+                            committed=repair.apply(changes,guard)>0;
+                        }catch(Exception stopped){/* A new snapshot or login owns the next pass. */}
+                        boolean refresh=committed;
+                        deliver(token,()->{
+                            checkingGroups.setVisibility(View.INVISIBLE);
+                            if(refresh||pendingGroups)refreshGroups();
+                            if(retry)checkedGroups="";
+                        });
+                    });}catch(RejectedExecutionException closed){/* Screen closed. */}
                 });
-            }catch(Exception stopped){access.close();}
+                sent=true;
+            }catch(Exception stopped){/* Background pass continues from its own cursor. */}
+            finally{
+                if(!sent){
+                    access.close();
+                    deliver(token,()->{
+                        checkingGroups.setVisibility(View.INVISIBLE);
+                        if(pendingGroups)refreshGroups();
+                    });
+                }
+            }
         });
     }
+    // Keep the full participant list for search and accessibility. Only shorten
+    // the visible title when we can count the labeled recipients reliably.
+    private String groupTitle(Threads.ThreadRow row){
+        String name=title(row);
+        if(!row.group||row.address.isEmpty()||row.title.isEmpty())return name;
+        String[] labels=name.split(", ");
+        if(labels.length<4||labels.length!=row.address.split(",").length)return name;
+        // Keep the group count on narrow screens. Retain surnames for people
+        // sharing a first name and keep the full set in the accessible label.
+        String a=labels[0].split(" ",2)[0],b=labels[1].split(" ",2)[0];
+        if(a.equalsIgnoreCase(b)){a=labels[0];b=labels[1];}
+        return a+", "+b+"  +"+(labels.length-2);
+    }
     private void list(Threads.Page data){
-        LinearLayout shortcuts=ui.box(body,true);
-        Button range=choose(data.years,shortcuts);
-        shortcuts.addView(new Space(this),new LinearLayout.LayoutParams(px(16),1));
-        chip(shortcuts,"Media","photo",()->explore("media"));
+        boolean stacked=ui.largeText();
+        yearSlot.removeAllViews();
+        View rule=new View(this);rule.setBackgroundColor(ui.rule);
+        yearSlot.addView(rule,new LinearLayout.LayoutParams(Math.max(1,px(1)),px(22)));
+        Button range=choose(data.years,yearSlot);
+        range.setBackground(ui.touch(Color.TRANSPARENT,14));range.setTextSize(14);
+        range.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
+        range.setMinHeight(px(50));range.setMinimumHeight(px(50));range.setCompoundDrawablePadding(px(4));
+        ui.pad(range,13,6,10,6);
+        range.setCompoundDrawablesRelativeWithIntrinsicBounds(null,null,ui.icon("down",TEAL,16),null);
+        if(ui.largeText()&&year==0){
+            range.setText("");range.setTooltipText("All years");ui.pad(range,13,8,13,8);
+            range.setCompoundDrawablesRelativeWithIntrinsicBounds(ui.icon("calendar",TEAL,22),null,null,null);
+        }
         if(term.length()>=2){
             Button gmail=ui.row(body,"Search Gmail","search",()->searchMessages(false));
             gmail.setTextColor(TEAL);
@@ -364,29 +495,44 @@ public class ConversationActivity extends LocalScreen {
         if(!term.isEmpty())ui.section(body,"Conversations");
         groupProgress(data);
         if(listPage>0)ui.row(body,"Newer conversations","back",()->{listPage--;load();});
+        int currentYear=LocalDate.now(zone).getYear();
+        boolean first=true;
         for(Threads.ThreadRow r:data.rows){
-            String name=title(r),stamp=date(r.last,"MMM d, yyyy");
-            ui.line(body);LinearLayout line=ui.box(body,true);ui.pad(line,0,13,0,13);
-            line.setBackground(ui.touch(Color.TRANSPARENT,12));line.setFocusable(true);line.setScreenReaderFocusable(true);
-            line.setOnClickListener(v->{listPosition=scroll.getScrollY();opened=true;key=r.key;anchor="";page=0;load();});
-            if(!ui.largeText()){
-                TextView avatar=ui.center(line,"",17,TEAL,600);avatar.setBackground(bg(PALE,24));
-                if(r.group||name.equals(r.address)||r.title.isEmpty()){
-                    avatar.setCompoundDrawablesRelativeWithIntrinsicBounds(ui.icon(r.group?"sources":"message",TEAL,20),null,null,null);ui.pad(avatar,11,0,0,0);
-                }else avatar.setText(name.substring(0,name.offsetByCodePoints(0,1)).toUpperCase(Locale.ROOT));
-                avatar.setLayoutParams(new LinearLayout.LayoutParams(px(42),px(42)));
+            String name=title(r),time=date(r.last,r.last>0&&Instant.ofEpochMilli(r.last).atZone(zone).getYear()==currentYear?"MMM d":"MMM d, yyyy");
+            if(!first){
+                LinearLayout divider=ui.box(body,false);ui.pad(divider,stacked?0:61,0,0,0);ui.line(divider);
+                divider.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             }
-            LinearLayout box=ui.box(line,false);ui.weight(box);ui.pad(box,ui.largeText()?0:12,0,0,0);
-            LinearLayout headline=ui.box(box,!ui.largeText());
-            TextView person=ui.text(headline,name,17,NAVY,600);
-            if(!ui.largeText()){ui.weight(person);person.setMaxLines(2);person.setEllipsize(TextUtils.TruncateAt.END);}
-            TextView when=ui.text(headline,stamp,13,MUTED,440);
-            if(!ui.largeText())when.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));ui.pad(when,4,0,0,0);
-            ui.space(box,4);String info=num(r.count)+(r.count==1?" message":" messages");
-            if(!r.address.isEmpty()&&!r.address.equals(name))info+="  ·  "+r.address;
-            else if(r.uncertain)info+="  ·  Limited details";
-            TextView sub=ui.text(box,info,14,MUTED,410);sub.setMaxLines(2);sub.setEllipsize(TextUtils.TruncateAt.END);
-            line.setContentDescription(name+", "+info+", "+stamp);
+            first=false;
+            LinearLayout line=ui.box(body,true);ui.pad(line,0,13,0,13);
+            line.setBackground(ui.touch(Color.TRANSPARENT,12));line.setFocusable(true);line.setScreenReaderFocusable(true);
+            line.setOnClickListener(v->{
+                listPosition=scroll.getScrollY();opened=true;page=0;
+                // A single row may already belong to a repaired conversation.
+                // Follow the immutable Gmail message ID to its current route.
+                boolean split=GroupRepair.split(r);
+                key=split?"":r.key;anchor=split?r.key.substring(3):"";load();
+            });
+            if(!stacked)BrowseAvatar.add(ui,line,r);
+            LinearLayout box=ui.box(line,false);ui.weight(box);ui.pad(box,stacked?0:13,0,0,0);
+            LinearLayout headline=ui.box(box,!stacked);
+            TextView person=ui.text(headline,groupTitle(r),17,NAVY,590);
+            if(!stacked){ui.weight(person);person.setMaxLines(1);person.setEllipsize(r.group?TextUtils.TruncateAt.MIDDLE:TextUtils.TruncateAt.END);}
+            TextView when=ui.text(headline,time,13,MUTED,430);
+            if(!stacked){when.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));ui.pad(when,8,0,0,0);}
+            ui.space(box,5);
+            String info=num(r.count)+(r.count==1?" message":" messages");
+            LinearLayout meta=ui.box(box,!stacked);
+            TextView count=ui.text(meta,info,14,MUTED,440);
+            count.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
+            if(r.group&&r.address.contains(",")){
+                int peers=r.address.split(",").length;
+                TextView people=ui.text(meta,num(peers),14,MUTED,490);
+                people.setCompoundDrawablesRelativeWithIntrinsicBounds(ui.icon("people",MUTED,16),null,null,null);
+                people.setCompoundDrawablePadding(px(5));ui.pad(people,stacked?0:14,stacked?4:0,0,0);
+                info+=", "+num(peers)+(r.key.startsWith("ga/")?" numbers":" others");
+            }
+            line.setContentDescription((r.group?"Group, ":"")+name+", "+info+", "+time);
         }
         if(data.more)action(body,"More conversations",false,()->{listPage++;load();});
     }
@@ -400,7 +546,7 @@ public class ConversationActivity extends LocalScreen {
                 });
                 deliver(token,()->{
                     if(!savedText.enabled()||hits.isEmpty()||opened||!term.equals(phrase)||year!=y)return;
-                    ui.section(section,"Saved texts");
+                    protectMessages(true);ui.section(section,"Saved texts");
                     for(int i=0;i<Math.min(3,hits.size());i++){
                         BrowseSearch.Hit hit=hits.get(i);Threads.Item r=hit.item;
                         LinearLayout line=ui.box(section,false);line.setBackground(ui.touch(Color.TRANSPARENT,8));
@@ -432,17 +578,18 @@ public class ConversationActivity extends LocalScreen {
         Button back=ui.iconButton(head,"Back","back",this::up);
         ((LinearLayout.LayoutParams)back.getLayoutParams()).setMarginStart(-px(10));
         LinearLayout who=ui.box(head,false);ui.weight(who);
-        TextView person=ui.text(who,title,21,NAVY,620);person.setMaxLines(1);person.setEllipsize(TextUtils.TruncateAt.END);
+        TextView person=ui.text(who,groupTitle(v.row),21,NAVY,620);person.setMaxLines(1);person.setEllipsize(TextUtils.TruncateAt.END);
         person.setAccessibilityHeading(true);person.setFocusable(true);
         person.setContentDescription(title+", conversation statistics");
         person.setOnClickListener(vv->explore("stats"));
-        String suffix=v.row.address.isEmpty()||title.equals(v.row.address)?"":"  ·  "+v.row.address;
+        String suffix=v.row.group&&v.row.address.contains(",")?"  ·  "+v.row.address.split(",").length+(v.row.key.startsWith("ga/")?" numbers":" others"):
+            v.row.address.isEmpty()||title.equals(v.row.address)?"":"  ·  "+v.row.address;
         TextView label=ui.text(who,num(v.total)+(v.total==1?" message":" messages")+suffix,13,MUTED,450);
         label.setMaxLines(1);label.setEllipsize(TextUtils.TruncateAt.END);
         Button dates=choose(v.years,head);dates.setTextSize(14);dates.setMinHeight(px(48));
         dates.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));ui.pad(dates,8,8,4,8);
         dates.setCompoundDrawablesRelativeWithIntrinsicBounds(null,null,ui.icon("down",TEAL,16),null);dates.setCompoundDrawablePadding(px(4));
-        if(v.row.uncertain)label(body,"Older sender details may be incomplete.",14,MUTED,false);
+        if(v.row.uncertain&&!v.row.group)label(body,"Older sender details may be incomplete.",14,MUTED,false);
         LinearLayout quick=ui.box(top,true);
         chip(quick,"Search","search",()->explore("search"));
         chip(quick,"Media","photo",()->explore("media"));
@@ -556,6 +703,7 @@ public class ConversationActivity extends LocalScreen {
                 if(image==null)throw new IllegalStateException();
                 Bitmap small=MediaThumb.reduce(image);
                 deliver(token,()->{
+                    if(cache.current())photoMemory.put(cache.generation()+"/"+item.id,small);
                     ImageView box=pictures.get(item.id);
                     if(box!=null){box.setScaleType(ImageView.ScaleType.CENTER_CROP);box.setImageBitmap(small);box.setTag(item.id);}
                     media.show(file,image);
@@ -566,22 +714,26 @@ public class ConversationActivity extends LocalScreen {
             }
         });
     }
-    Map<String,MediaInfo> identify(LetterReader client,List<String> ids)throws Exception{return client.browse().media(ids);}
+    Map<String,MediaInfo> identify(LetterReader client,List<String> ids)throws Exception{return client.identifyPhotos(ids);}
     private void preparePhotos(){
         final int token=ticket;
         final boolean automatic=PreviewCache.automatic(this);
+        PreviewCache cache=thumbnails(email);
         final Map<String,Threads.Item> unknown=new LinkedHashMap<>();
         final Map<Threads.Item,ImageView> targets=new LinkedHashMap<>();
         for(Threads.Item row:links.values()){
             if(loaded.contains(row.id)||requested.contains(row.id)||!scanned.add(row.id))continue;
             ImageView image=pictures.get(row.id);
-            if(image!=null&&image.getTag()==null)targets.put(row,image);
+            if(image!=null&&image.getTag()==null){
+                Bitmap hit=photoMemory.get(cache.generation()+"/"+row.id);
+                if(hit==null||hit.isRecycled())targets.put(row,image);
+                else{image.setScaleType(ImageView.ScaleType.CENTER_CROP);image.setImageBitmap(hit);image.setTag(row.id);}
+            }
             else if(automatic&&row.bits==0&&("MMS".equals(row.kind)||"RCS".equals(row.kind)))unknown.put(row.id,row);
         }
         if(unknown.isEmpty()&&targets.isEmpty())return;
         if(pictureReader==null)pictureReader=new LetterReader(this,email);
         final LetterReader client=pictureReader;
-        PreviewCache cache=thumbnails(email);
         photos.execute(()->{
             PhotoBatch budget=new PhotoBatch();
             for(int pass=0;pass<(automatic?2:1);pass++){
@@ -596,7 +748,8 @@ public class ConversationActivity extends LocalScreen {
                         if(frame==null||!live(token))continue;
                         it.remove();
                         deliver(token,()->{
-                            if(pictures.get(item.id)!=image)return;
+                            if(pictures.get(item.id)!=image||!cache.current())return;
+                            photoMemory.put(cache.generation()+"/"+item.id,frame);
                             image.setScaleType(ImageView.ScaleType.CENTER_CROP);image.setImageBitmap(frame);image.setTag(item.id);
                         });
                         if(pass>0)cache.put(item.id,History.PHOTO,frame);
@@ -796,16 +949,17 @@ public class ConversationActivity extends LocalScreen {
     }
     private void readPage(){
         if(connectionHint!=null&&offline!=ticket)connectionHint.removeAllViews();
-        List<Threads.Item> page=new ArrayList<>();
-        for(Threads.Item item:links.values())if(autoText(item)&&!loaded.contains(item.id)&&requested.add(item.id))page.add(item);
-        if(page.size()>2){
-            LetterReader connection=session();
-            io.execute(()->connection.messages(page));
+        Map<Threads.Item,LinearLayout> page=new LinkedHashMap<>();
+        for(Threads.Item item:links.values()){
+            if(!autoText(item)||loaded.contains(item.id)||!requested.add(item.id))continue;
+            String found=textMemory.get(item.id);
+            if(found!=null){draw(item,found,"","");continue;}
+            LinearLayout slot=slots.get(item.id);
+            ((View)slot.getParent()).setVisibility(View.VISIBLE);
+            slot.removeAllViews();label(slot,"Loading…",15,MUTED,false);
+            page.put(item,slot);
         }
-        for(Threads.Item item:page){
-            ((View)slots.get(item.id).getParent()).setVisibility(View.VISIBLE);
-            one(item);
-        }
+        if(!page.isEmpty())readRows(page);
         preparePhotos();
     }
     private void one(Threads.Item item){
@@ -813,14 +967,28 @@ public class ConversationActivity extends LocalScreen {
         requested.add(item.id);pictures.remove(item.id);
         LinearLayout section=slots.get(item.id);
         section.removeAllViews();label(section,"Loading…",15,MUTED,false);
+        readRows(Collections.singletonMap(item,section));
+    }
+    private void readRows(Map<Threads.Item,LinearLayout> page){
         int token=ticket;LetterReader connection=session();
         io.execute(()->{
-            if(!live(token))return;
-            try{
+            List<Threads.Item> missing=new ArrayList<>();
+            for(Map.Entry<Threads.Item,LinearLayout> row:page.entrySet()){
+                if(!live(token))return;
+                Threads.Item item=row.getKey();
                 String local=autoText(item)?savedText.get(item.id):null;
-                if(local!=null&&live(token)){
-                    deliver(token,()->{if(slots.get(item.id)==section)draw(item,local,"","");});return;
-                }
+                if(local==null)missing.add(item);
+                else deliver(token,()->{if(slots.get(item.id)==row.getValue())drawText(item,local);});
+            }
+            connection.messages(missing);
+            for(Threads.Item item:missing){
+                if(!live(token))return;
+                readRemote(item,page.get(item),token,connection);
+            }
+        });
+    }
+    private void readRemote(Threads.Item item,LinearLayout section,int token,LetterReader connection){
+            try{
                 if(offline==token&&autoText(item))throw new LetterReader.ConnectionIssue();
                 Letter result=fetch(connection,item.id);
                 if(!corresponds(item,result))throw new Match.Stop("This backup changed. Check again.");
@@ -843,7 +1011,11 @@ public class ConversationActivity extends LocalScreen {
                         }
                         media.hold(result);
                     });
-                }else deliver(token,()->{if(slots.get(item.id)==section)draw(item,text,subject,issue);});
+                }else deliver(token,()->{
+                    if(slots.get(item.id)!=section)return;
+                    if(autoText(item)&&result.complete&&issue.isEmpty()&&subject.isEmpty())drawText(item,text);
+                    else draw(item,text,subject,issue);
+                });
             }catch(Exception error){
                 if(!live(token))return;
                 if(error instanceof LetterReader.ConnectionIssue&&autoText(item)){
@@ -867,7 +1039,10 @@ public class ConversationActivity extends LocalScreen {
                     action(section,"Try again",false,()->one(item));
                 });
             }
-        });
+    }
+    private void drawText(Threads.Item item,String text){
+        if(!text.isEmpty()&&text.length()<=8192)textMemory.put(item.id,text);
+        draw(item,text,"","");
     }
     private void draw(Threads.Item item,String text,String subject,String issue){
         LinearLayout slot=slots.get(item.id);((View)slot.getParent()).setVisibility(View.VISIBLE);slot.removeAllViews();loaded.add(item.id);

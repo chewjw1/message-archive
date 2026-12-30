@@ -1,5 +1,6 @@
 // SMS Backup+ Private 3.13. Apache-2.0.
 package sms.backup.plus.service;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.security.keystore.*;
 import java.security.*;
@@ -15,7 +16,11 @@ final class SavedText {
     private final History h;
     private final String prefix;
     private SecretKey key;
-    SavedText(History index){h=index;prefix="viewed.313."+Match.sha(h.c.email);}
+    private static String alias(String account){return "viewed.313."+Match.sha(account);}
+    static boolean enabled(SharedPreferences prefs,String account){
+        return !account.isEmpty()&&prefs.getBoolean(alias(account),false);
+    }
+    SavedText(History index){h=index;prefix=alias(h.c.email);}
     SavedText(History index,SecretKey test){this(index);key=test;}
     boolean enabled(){return Vault.prefs(h.c.ctx).getBoolean(prefix,false);}
     private SecretKey key(boolean create)throws Exception{
@@ -33,7 +38,8 @@ final class SavedText {
         if(key==null)throw new GeneralSecurityException();return key;
     }
     void enable()throws Exception{
-        key(true);Vault.prefs(h.c.ctx).edit().putBoolean(prefix,true).commit();
+        key(true);
+        if(!Vault.prefs(h.c.ctx).edit().putBoolean(prefix,true).commit())throw new GeneralSecurityException();
     }
     void erase(){
         synchronized(SavedText.class){

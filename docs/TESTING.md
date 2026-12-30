@@ -54,6 +54,12 @@ Use a spare phone, a dedicated test mailbox and synthetic messages. Leave other 
 4. Open **Settings → Automatic backups → Recent activity**. The first section summarizes attempts started in the past eight hours, bounded to the latest 12. Review individual timestamps and any gaps. Android can defer scheduled work. Zero attempts is inconclusive.
 5. Independently reconcile each test item with Gmail, including attachments and any uncertain uploads. Repeat the comparison after a fresh check. Any duplicate, unexplained omission or abandoned pending write fails the test. Disable the test schedule after recording the result.
 
+## Release candidate checks
+
+Use synthetic messages. Test five replies from two speakers in a ten-person chat. Include the sender as a carbon copy, vary country-code formatting, and give a different first raw address. Upgrade from five separate rows with the old pass marked complete. Verify one conversation, the original speaker on each message, and separate chats for the same contacts. Reopen to verify the saved result. Check a seven-person group and one with a different participant. Check the media and refresh icons, year picker, and large text. Browse should never show a troubleshooting prompt.
+
+Verify the home screen after a clean backup and one with exceptions. Count confirmations, holds and pending receipts separately. Tap the count, check a specific timestamp and verify that merely opening the list cannot send any email. Verify screenshots on the list, inside a thread, and after returning. Test offline reads, account switching and clearing cached text.
+
 ## Required field work before stable release
 
 The following checks are **open**. A simulated night, a local debug build and a scripted mailbox are insufficient to mark them complete.
@@ -61,7 +67,7 @@ The following checks are **open**. A simulated night, a local debug build and a 
 - [ ] On two actual Android phones, including a device with aggressive background restrictions, verify first launch, denial and revocation of each permission, readable progress, large fonts, screen reader labels, narrow layouts and light/dark mode.
 - [ ] With a dedicated Gmail test archive, compare known SMS, text-only MMS, group replies, a photo, video, call, filtered code and two different same-second messages. Check individual headers, direction, times, participants and attachment bytes. Re-run twice. Require zero unexplained additions and a reason for every hold. Verify small and empty archives work, each possible folder cap stops uploads and a disappearing populated label blocks new writes.
 - [ ] Run overnight with the screen off. Interrupt Wi-Fi, change networks, reboot and resume. Verify each uncertain append is reconciled before another attempt. Compare **Recent activity** against independent mailbox counts.
-- [ ] Upgrade two signed builds with the same beta package and certificate over a paused queue. Confirm index checkpoints, coverage, pending rows, schedule and filter choices. Restore a test index into an empty installation, reject a different account and verify a changed mailbox forces a check.
+- [ ] Upgrade two signed builds with the same public package and certificate over a paused queue. Confirm index checkpoints, coverage, pending rows, schedule and filter choices. Restore a test index into an empty installation, reject a different account and verify a changed mailbox forces a check.
 - [ ] Revoke an app password, simulate low storage, disconnect and switch accounts. Verify previous thumbnails, offline messages, temporary files and queries do not surface in the new account. Check offline mode and background data choices.
 - [ ] Review all dependency licenses and security updates, inherited lint exclusions and supported Android versions. Verify private reporting, release signing custody, the exact commit and published checksums before distributing signed builds.
 

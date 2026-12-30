@@ -28,26 +28,41 @@ final class LetterReader implements AutoCloseable {
     private final Map<String,FetchResponse> parts=new LinkedHashMap<>();
     private final Set<String> wanted=new LinkedHashSet<>();
     private final Set<String> messages=new LinkedHashSet<>();
-    private final Map<String,Long> resolved=new LinkedHashMap<>();
-    // Only resolve rows already scheduled for display. Saved text can still
-    // finish a whole page without establishing a connection.
+    private final Map<String,HistoryMail.TextRow> page=new LinkedHashMap<>();
     void messages(Collection<Threads.Item> rows){
-        messages.clear();
+        messages.clear();page.clear();
         for(Threads.Item item:rows){
             if(messages.size()>=HistoryMail.BATCH)break;
-            if(item.id!=null&&!resolved.containsKey(item.id))messages.add(item.id);
+            if(item.id!=null&&(item.bits==History.TEXT||"SMS".equals(item.kind)))messages.add(item.id);
         }
     }
     private byte[] bytes(String id)throws Exception{
-        if(messages.contains(id)&&messages.size()>2){
-            Map<String,Long> found=browse().resolve(new ArrayList<>(messages));
-            messages.clear();
-            if(resolved.size()+found.size()>2*HistoryMail.BATCH)resolved.clear();
-            resolved.putAll(found);
-            if(!found.containsKey(id))throw new Match.Stop("This message is no longer in All Mail.");
+        if(messages.size()>1&&messages.contains(id)){
+            List<String> ids=new ArrayList<>(messages);
+            messages.clear();page.putAll(browse().texts(ids));
+            if(!page.containsKey(id))throw new Match.Stop("This message is no longer in All Mail.");
         }
-        Long uid=resolved.remove(id);
-        return uid==null?download(imap,id,this::guard):ranges(imap,id,this::guard,uid);
+        HistoryMail.TextRow row=page.remove(id);
+        if(row==null)return download(imap,id,this::guard);
+        return row.complete!=null?row.complete:ranges(imap,id,this::guard,row.uid);
+    }
+    Map<String,MediaInfo> identifyPhotos(List<String> ids)throws Exception{
+        return identifyPhotos(browse(),ids,parts);
+    }
+    static Map<String,MediaInfo> identifyPhotos(HistoryMail mail,List<String> ids,Map<String,FetchResponse> saved)throws Exception{
+        Map<String,MediaInfo> results=new LinkedHashMap<>();
+        for(FetchResponse f:mail.attachments(ids)){
+            MediaInfo info=MediaInfo.from(f.getItem(BODYSTRUCTURE.class));
+            if(info.bits==0)continue;
+            String id=HistoryMail.id(f);
+            results.put(id,info);
+            BODY header=f.getItem(BODY.class);
+            if((info.bits&History.PHOTO)!=0&&header!=null&&header.getByteArray()!=null&&header.getByteArray().getCount()<=65536){
+                if(saved.size()>=16)saved.remove(saved.keySet().iterator().next());
+                saved.put(id,f);
+            }
+        }
+        return results;
     }
     void hint(Collection<Threads.Item> rows){
         wanted.clear();
@@ -134,7 +149,7 @@ final class LetterReader implements AutoCloseable {
         }catch(Match.Stop e){guard();if(imap==null)throw new ConnectionIssue();throw e;}
         catch(Exception e){
             if(imap!=null)imap.disconnect();
-            imap=null;parts.clear();wanted.clear();resolved.clear();messages.clear();
+            imap=null;parts.clear();wanted.clear();page.clear();messages.clear();
             guard();
             // Do not propagate transcript fragments, file names or account details.
             throw new ConnectionIssue();

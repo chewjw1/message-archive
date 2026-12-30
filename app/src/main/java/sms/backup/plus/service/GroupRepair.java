@@ -19,7 +19,7 @@ final class GroupRepair {
         return false;
     }
     private static boolean matches(Threads.Item item,ArchiveHeader header){
-        return item!=null&&GroupRoster.applicable(header)&&item.detail.startsWith("Received · Group")&&
+        return item!=null&&GroupRoster.applicable(header)&&item.detail.startsWith("Sent · Group")==header.detail.startsWith("Sent · Group")&&
             item.ms==header.ms&&item.key.equals(header.key)&&item.kind.equals(header.kind)&&item.address.equals(header.address);
     }
     void consider(Map<String,Threads.Item> pending,String key){
@@ -28,8 +28,7 @@ final class GroupRepair {
         if(pending.containsKey(id))return;
         try{LetterReader.validate(id);}catch(Match.Stop invalid){return;}
         Threads.Item item=h.item(id,"",0);
-        if(item!=null&&item.detail.startsWith("Received · Group")&&"MMS".equals(item.kind)&&
-            !item.key.isEmpty()&&GroupRoster.phone(item.address))pending.put(id,item);
+        if(item!=null&&!item.key.isEmpty()&&GroupRoster.eligible(item.kind,item.detail,item.address))pending.put(id,item);
     }
     Map<String,Threads.Item> candidates(Threads.Page page,String query,int year){
         h.check();
@@ -55,6 +54,29 @@ final class GroupRepair {
         }
         h.check();return cards;
     }
+    // Only consume existing exact comparisons. A date, sender, or even the
+    // same Android thread number alone cannot support a match.
+    Map<String,GroupRoster> cached(Map<String,Threads.Item> requested,Set<String> own){
+        Map<String,GroupRoster> out=new LinkedHashMap<>();
+        if(requested.isEmpty()||h.c.number("phone")!=1)return out;
+        NameBook names=new NameBook(h.c.ctx);
+        long gen=h.c.number("active");
+        for(Threads.Item item:requested.values()){
+            if(!"MMS".equals(item.kind)||item.ms<=0||!item.key.matches("[0-9a-f]{64}"))continue;
+            if(DatabaseUtils.longForQuery(d,"SELECT EXISTS(SELECT 1 FROM routes WHERE id=? AND state='exact')",args(item.id))==0)continue;
+            try(Cursor r=h.c.db().rawQuery("SELECT addr,detail FROM source INDEXED BY by_time "+
+                "WHERE g=? AND ms=? AND src=4 AND t='MMS' AND k=? AND base='eligible' LIMIT 2",
+                args(gen,item.ms,item.key))){
+                if(!r.moveToFirst()||r.getCount()!=1)continue;
+                String direction=item.detail.startsWith("Received")?"Received":"Sent";
+                if(!r.getString(1).startsWith(direction+" · Group"))continue;
+                GroupRoster group=GroupRoster.compared(item,h.c.fields.get("addr",r.getString(0)),own,names);
+                if(group!=null)out.put(item.id,group);
+            }
+        }
+        h.check();
+        return out;
+    }
     Map<String,GroupRoster> verify(Map<String,Threads.Item> requested,Map<String,byte[]> replies,Set<String> self)throws Match.Stop{
         Map<String,GroupRoster> good=new LinkedHashMap<>();
         for(Map.Entry<String,byte[]> e:replies.entrySet()){
@@ -62,7 +84,7 @@ final class GroupRepair {
             ArchiveHeader header;
             try{header=ArchiveHeader.parse(e.getValue());}catch(Match.Stop invalid){continue;}
             if(!matches(requested.get(e.getKey()),header))continue;
-            GroupRoster group=GroupRoster.parse(e.getValue(),header,self);
+            GroupRoster group=GroupRoster.forBrowse(e.getValue(),header,self);
             if(group!=null)good.put(e.getKey(),group);
         }
         return good;
@@ -89,7 +111,7 @@ final class GroupRepair {
             Map<String,Set<String>> aliases=new HashMap<>();
             for(Map.Entry<String,GroupRoster> pair:groups.entrySet()){
                 String id=pair.getKey(),old;
-                try(Cursor r=d.rawQuery("SELECT who FROM routes WHERE id=? AND dir=2 AND t IN ('MMS','RCS')",args(id))){
+                try(Cursor r=d.rawQuery("SELECT who FROM routes WHERE id=? AND dir IN (1,2) AND t IN ('MMS','RCS')",args(id))){
                     if(!r.moveToFirst())continue;
                     old=r.getString(0);
                 }
@@ -122,7 +144,7 @@ final class GroupRepair {
                 d.execSQL("INSERT INTO totals SELECT who,0,sum(n),min(first),max(last) FROM totals WHERE who=? GROUP BY who",new Object[]{token});
             }
             checkpoint.run();
-            if(moved>0)h.advanceCodes();
+            if(moved>0){h.advanceCodes();h.markOwner();}
             h.check();guard.check();d.setTransactionSuccessful();
         }finally{d.endTransaction();}
         if(moved>0)h.merged(targets,groups.keySet());

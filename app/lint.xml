@@ -8,11 +8,9 @@
     <issue id="MissingTranslation" severity="ignore"/>
     <issue id="MissingQuantity" severity="ignore"/>
     <issue id="UnusedQuantity" severity="ignore"/>
-    <issue id="ContentDescription" severity="ignore"/>
 
     <issue id="OldTargetApi" severity="ignore"/>
 
-    <issue id="InlinedApi" severity="ignore"/>
     <issue id="PluralsCandidate" severity="ignore"/>
     <issue id="ApplySharedPref" severity="ignore"/>
 

@@ -32,7 +32,9 @@ final class AttachmentViewer {
         return names;
     }
     private String size(Letter.File f){return android.text.format.Formatter.formatShortFileSize(a,f.bytes.length);}
-    static Bitmap decode(Letter.File f){
+    static Bitmap decode(Letter.File f){return decode(f,1600);}
+    static Bitmap thumbnail(Letter.File f){return decode(f,800);}
+    private static Bitmap decode(Letter.File f,int edge){
         if(!f.type.startsWith("image/"))return null;
         BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
         try{
@@ -40,7 +42,7 @@ final class AttachmentViewer {
             if(o.outWidth<=0||o.outHeight<=0||o.outWidth>32768||o.outHeight>32768||
                 (long)o.outWidth*o.outHeight>100000000)return null;
             o.inSampleSize=1;
-            while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>1600)o.inSampleSize*=2;
+            while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>edge)o.inSampleSize*=2;
             o.inJustDecodeBounds=false;return BitmapFactory.decodeByteArray(f.bytes,0,f.bytes.length,o);
         }catch(RuntimeException badImage){return null;}
     }

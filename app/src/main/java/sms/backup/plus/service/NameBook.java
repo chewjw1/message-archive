@@ -76,7 +76,7 @@ final class NameBook extends PersonLookup {
         }catch(Exception ignored){return null;}
     }
     final ContentResolver resolver;
-    final Set<String> self=new HashSet<>();
+    final Set<String> self;
     final Map<String,String> overrides;
     final boolean history,contacts;
     Index index;
@@ -89,12 +89,21 @@ final class NameBook extends PersonLookup {
     private final Map<String,Label> cache=new LinkedHashMap<String,Label>(64,.75f,true){
         @Override protected boolean removeEldestEntry(Map.Entry<String,Label> e){return size()>8192;}
     };
+    static Set<String> ownNumbers(Context c){
+        String raw=Privacy315.option(c,MessageFilter.settings(c),"self");
+        Set<String> result=new HashSet<>();
+        for(String a:raw.split("[\n,;]")){
+            String n=number(a);
+            if(!n.isEmpty())result.add(n);
+        }
+        return result;
+    }
     NameBook(Context c){
         super(c.getContentResolver());
         resolver=c.getContentResolver();
         SharedPreferences p=MessageFilter.settings(c);
         overrides=aliases(Privacy315.option(c,p,"aliases"));
-        for(String a:Privacy315.option(c,p,"self").split("[\\n,;]"))if(!number(a).isEmpty())self.add(number(a));
+        self=ownNumbers(c);
         history=p.getBoolean("history",true);
         contacts=c.checkSelfPermission(android.Manifest.permission.READ_CONTACTS)==android.content.pm.PackageManager.PERMISSION_GRANTED;
     }

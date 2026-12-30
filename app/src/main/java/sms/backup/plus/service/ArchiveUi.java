@@ -111,10 +111,15 @@ final class ArchiveUi {
     // Single 24-unit grid for all symbols, including the mark on the status dial.
     static String path(String name){
         switch(name){
+            case "coffee":return "M3 8h13v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8Z M16 9h2.5a3 3 0 0 1 0 6H16 M2 22h18 M6 2v2M10 2v2M14 2v2";
+            case "outside":return "M14 3h7v7M21 3 11 13 M10 5H4v15h15v-6";
             case "cloud":return "M6.6 18.5H6a4.6 4.6 0 0 1-.8-9.1A7.1 7.1 0 0 1 19 8.5a5.1 5.1 0 0 1-1.1 10h-.6 M12 21V10.7 M8.4 14.3l3.6-3.6 3.6 3.6";
             case "review":return "M5 20v-7 M12 20V4 M19 20V9";
             case "gear":return "M10 2h4l.6 2.7 2 1.1 2.6-.8 2 3.5-2 1.9v2.9l2 2-2 3.5-2.7-.8-1.9 1.1L14 22h-4l-.6-2.9-1.9-1.1-2.7.8-2-3.5 2-2v-2.9l-2-1.9 2-3.5 2.6.8 2-1.1Z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0";
             case "help":return "M21.4 12a9.4 9.4 0 1 1-18.8 0 9.4 9.4 0 1 1 18.8 0 M9.25 9a2.8 2.8 0 1 1 4.5 2.3Q12 12.3 12 14 M12 17v.15";
+            case "refresh":return "M20.5 10A8.6 8.6 0 0 0 5 6.9L3.5 9 M3.5 4v5h5 M3.5 14A8.6 8.6 0 0 0 19 17.1l1.5-2.1 M20.5 20v-5h-5";
+            case "gallery":return "M8.8 3.2H18a2.8 2.8 0 0 1 2.8 2.8v9.2A2.8 2.8 0 0 1 18 18H8.8A2.8 2.8 0 0 1 6 15.2V6a2.8 2.8 0 0 1 2.8-2.8 M6.2 14l4.2-4.3 3.4 3.5 2.4-2.4 4.4 4.4 M15.8 7.2h.1 M2.7 7.8v9A4.5 4.5 0 0 0 7.2 21.3h9";
+            case "people":return "M12.5 8a3.6 3.6 0 1 1-7.2 0 3.6 3.6 0 1 1 7.2 0 M2 19v-1q0-4 6.9-4t6.9 4v1 M16 4.7a3.5 3.5 0 0 1 0 6.6 M18.5 14.4q3.5.8 3.5 3.6v1";
             case "history":return "M3.5 10A8.8 8.8 0 1 1 4 16 M3 5v5h5 M12 7.5V12l3.4 2";
             case "pause":return "M8 5v14 M16 5v14";
             case "play":return "M6.5 4.5v15L19 12Z";

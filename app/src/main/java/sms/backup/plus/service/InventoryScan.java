@@ -163,7 +163,7 @@ final class InventoryScan {
                         if(!label.isEmpty())title=label;
                     }
                     // Phone rows use base for eligibility. Gmail rows can carry an encrypted roster.
-                    GroupRoster roster=GroupRoster.parse(row.headers,h,names.self);
+                    GroupRoster roster=GroupRoster.forBrowse(row.headers,h,names.self);
                     String members=roster==null?"":c.fields.put("roster/"+row.id,roster.pack());
                     parsed.add(new Object[]{gen,row.id,f,h.kind,Math.max(0,h.ms),h.key,c.fields.put("addr",h.address),c.fields.put("title",title),h.detail,members});
                 }

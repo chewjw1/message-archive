@@ -58,6 +58,11 @@ public final class ArchiveWorker extends Worker {
             default:return "On";
         }
     }
+    static String heading(SharedPreferences p){
+        String state=status(p);
+        if(!state.equals("Needs review"))return state;
+        return p.getString(STATE,"").equals("held")?"Items skipped":"Check failed";
+    }
     static String summary(SharedPreferences p){
         if(effective(p)==0)return "Automatic backups are off.";
         String text;
@@ -70,7 +75,8 @@ public final class ArchiveWorker extends Worker {
                 case "retry":text="Android will retry automatically.\n"+text;break;
                 case "busy":text="Waiting for the next check.";break;
                 case "more":text=(AutoSchedule.hours(p)==AutoSchedule.HOURLY?"100 confirmed. More items may remain for the next run.":"100 confirmed. The next batch is queued.")+"\n"+text;break;
-                case "held":text="Some items need review. Your place is saved.\n"+text;break;
+                case "held":text="Some items were left out. The next check will look again.\n"+text;break;
+                case "error":text="The last check failed. Check your connection and Gmail settings.\n"+text;break;
             }
         }
         if(effective(p)!=p.getInt("mask",7))text+="\nTurn automatic backups off and back on to include more sources.";
@@ -146,7 +152,7 @@ public final class ArchiveWorker extends Worker {
             try{engine.sockets=sockets.forJob(c,getNetwork(),true);}
             catch(java.io.IOException e){
                 p.edit().putString("autoReport","Waiting for an unmetered network.").apply();
-                outcome=failures<SHORT_RETRIES?AutoRuns.Outcome.RETRY:AutoRuns.Outcome.CHECK;
+                outcome=failures<SHORT_RETRIES?AutoRuns.Outcome.RETRY:AutoRuns.Outcome.FAIL;
                 return finish(p,from,mask,failures,false,true,false,false);
             }
             boolean ok=engine.run();
@@ -154,7 +160,7 @@ public final class ArchiveWorker extends Worker {
             if(isStopped()||Engine.stop||p.getLong("auto",0)!=from||mask!=effective(p))return Result.success();
             Result result=finish(p,from,mask,failures,ok,engine.retryable,engine.needsReview,engine.reachedLimit());
             if(engine.needsReview)outcome=AutoRuns.Outcome.CHECK;
-            else if(!ok)outcome=Result.retry().equals(result)?AutoRuns.Outcome.RETRY:AutoRuns.Outcome.CHECK;
+            else if(!ok)outcome=Result.retry().equals(result)?AutoRuns.Outcome.RETRY:AutoRuns.Outcome.FAIL;
             else outcome=engine.reachedLimit()?AutoRuns.Outcome.MORE:AutoRuns.Outcome.OK;
             return result;
         }finally{

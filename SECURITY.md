@@ -1,6 +1,6 @@
 # Security policy
 
-Review applies to the current 4.0 beta on the default branch. This is an experimental source release. No independent certification or guarantee of complete recovery is implied.
+Review applies to the current 4.0 release candidate. This build is intended for testing. No independent certification or guarantee of complete recovery is implied.
 
 ## Report privately
 

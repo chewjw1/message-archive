@@ -1,8 +1,23 @@
 # Changes
 
-## Unreleased
+## 4.0.0-rc03
 
-- **Settings → Help → Buy me a coffee** opens an optional Ko-fi link after confirmation. All features remain free.
+- Browse puts search and the year picker on one line, moves media and refresh into the title bar, and replaces repeated phone numbers with contact initials and group icons.
+- Recheck visible split replies even when a previous pass finished or a background job is looking through older messages. Reuse exact saved phone comparisons where possible. Otherwise request selected Gmail headers and verify the recipients. A thin progress bar appears during the check.
+- Leave the owner number setting in Settings. Remove the troubleshooting prompt from Browse and the owner reminder inside conversations.
+
+## 4.0.0-rc02
+
+- The home screen shows how many items Gmail confirmed and how many remain. Tap the unconfirmed count to see types, dates, reasons and next steps. Items awaiting a receipt are never automatically resent on that basis.
+- Browse groups MMS and RCS replies by their complete set of participants, regardless of sender or order. A local repair pass can group old replies. **Group replies split? → My numbers** can match incoming replies to outgoing ones.
+- The grouping change only affects how Browse displays the archive. Unknown or conflicting recipients can still leave replies separate.
+
+## 4.0.0-rc01
+
+- Backup guides setup and duplicate checks. Browse has its own optional Gmail scan and Refresh button.
+- Settings groups filters and dates with the selected sources. Automatic backups show the next eligible attempt and the last run. The voluntary Ko-fi link appears in Settings and requires confirmation.
+- Short messages load in batches. Browse reuses text and photo previews during a session. Encrypted offline saving is optional.
+- Screenshots work on setup, the chat list, status and diagnostics. Open conversations, excerpts and media request screenshot protection.
 
 ## 4.0.0-beta02
 

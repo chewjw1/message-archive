@@ -87,13 +87,17 @@ abstract class LocalScreen extends Activity {
         e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(16000)});
         e.setPadding(px(11),px(10),px(11),px(10));e.setText(value);e.setId(id);b.addView(e,new LinearLayout.LayoutParams(-1,-2));return e;
     }
+    final void protectMessages(boolean visible){
+        if(visible)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
     protected ScrollView makeScroll(){return new ScrollView(this);}
     protected void mount(){setContentView(scroll);}
     @Override public void onCreate(Bundle state){
         ui=new ArchiveUi(this);if(ui.dark)setTheme(android.R.style.Theme_Material_NoActionBar);
         super.onCreate(state);
         NAVY=ui.ink;TEAL=ui.blue;PALE=ui.tint;MUTED=ui.soft;WHITE=ui.paper;CANVAS=ui.surface;
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);ui.systemBars();
+        ui.systemBars();
         scroll=makeScroll();scroll.setBackgroundColor(ui.paper);scroll.setFillViewport(true);ui.insets(scroll);
         root=ui.box(null,false);ui.pad(root,22,8,22,24);
         root.setFocusableInTouchMode(true);scroll.addView(root);mount();

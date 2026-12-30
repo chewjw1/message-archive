@@ -51,17 +51,19 @@ public class RcsActivityTest {
         return null;
     }
     void capture(Activity a,String name)throws Exception{
+        capture(a,name,786,1620);
+    }
+    void capture(Activity a,String name,int w,int height)throws Exception{
         ViewGroup root=a.findViewById(android.R.id.content);
         boolean tabs=a instanceof ArchiveActivity||a instanceof ConversationActivity||a instanceof HistoryActivity&&((HistoryActivity)a).gallery!=null;
         View view=tabs?root.getChildAt(0):((ScrollView)root.getChildAt(0)).getChildAt(0);
-        int w=786;
-        view.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(tabs?1620:0,tabs?View.MeasureSpec.EXACTLY:View.MeasureSpec.UNSPECIFIED));
+        view.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(tabs?height:0,tabs?View.MeasureSpec.EXACTLY:View.MeasureSpec.UNSPECIFIED));
         // ScrollView.fillViewport fills a short page to screen height without
         // requiring extra controls or explanatory copy solely for a capture.
         assertTrue(view.getMeasuredHeight()>0);
-        if(!tabs&&view.getMeasuredHeight()<1620)
-            view.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(1620,View.MeasureSpec.EXACTLY));
-        view.layout(0,0,w,view.getMeasuredHeight());assertTrue(view.getHeight()>=1620);
+        if(!tabs&&view.getMeasuredHeight()<height)
+            view.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));
+        view.layout(0,0,w,view.getMeasuredHeight());assertTrue(view.getHeight()>=height);
         Bitmap b=Bitmap.createBitmap(w,view.getHeight(),Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(b);canvas.drawColor(new ArchiveUi(a).paper);
         view.draw(canvas);
@@ -76,8 +78,12 @@ public class RcsActivityTest {
             ArchiveActivity home=c.get();
             capture(home,"archive");
             action(home,"Settings").performClick();
-            action(home,"Advanced tools").performClick();
-            action(home,"RCS diagnostics").performClick();
+            action(home,"Help").performClick();
+            ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+            shadowOf(Looper.getMainLooper()).idle();
+            var diagnostics=ShadowAlertDialog.getLatestAlertDialog().getListView();
+            assertEquals("RCS diagnostics",diagnostics.getAdapter().getItem(0));
+            diagnostics.performItemClick(null,0,0);
             Intent intent=shadowOf(home).getNextStartedActivity();
             assertEquals(RcsActivity.class.getName(),intent.getComponent().getClassName());
             assertFalse(app.getPackageManager().getActivityInfo(intent.getComponent(),0).exported);
@@ -154,7 +160,7 @@ public class RcsActivityTest {
         Engine.stop=false;
         try(ActivityController<FilterActivity> c=Robolectric.buildActivity(FilterActivity.class).setup()){
             FilterActivity a=c.get();capture(a,"filters");
-            assertTrue((a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0);
+            assertTrue((a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)==0);
             Button ads=action(a,"Ads & offers");
             assertTrue(ads.getContentDescription().toString().endsWith("collapsed"));
             ads.performClick();

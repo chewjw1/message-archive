@@ -24,17 +24,37 @@ public class Design38Test {
     @Before public void init(){ui.init();p=ui.p;}
     @After public void done(){ui.reset();}
     ActivityController<ArchiveActivity> start(){return Robolectric.buildActivity(ArchiveActivity.class).setup();}
-    @Test public void historicalEvidenceAndHeldRowsWithNoNewCandidatesLeadToReadOnlyReview()throws Exception{
+    AlertDialog awaitItems()throws Exception{
+        AlertDialog dialog=ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull(dialog);
+        for(int i=0;i<250&&!dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled();i++){
+            Thread.sleep(10);shadowOf(Looper.getMainLooper()).idle();
+        }
+        assertTrue(dialog.isShowing());assertTrue(dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled());
+        return dialog;
+    }
+    @Test public void historicalMatchesAreSeparateAndSkippedItemsOpenInOneTap()throws Exception{
         p.edit().remove("approved").putLong("previewUncertain",3).putLong("previewHistorical",72)
             .putLong("proposed",0).putString("last","Preview  ·  0 candidates").commit();
+        try(Index index=new Index(ui.app,p.getString("account",""))){
+            Match.Stamp sample=ArchiveSafetyTest.item();assertTrue(index.reserve(sample));
+            index.held("SMS",sample.ms,"Unconfirmed upload");
+            index.held("MMS",sample.ms-1000,"Larger than 24 MiB encoded");
+            index.held("SMS",sample.ms-2000,"Another candidate at this time");
+        }
         try(ActivityController<ArchiveActivity> c=start()){
             ArchiveActivity a=c.get();
-            assertNull(ui.find(a,"No gaps found"));
-            assertNotNull(ui.find(a,"Some items need review"));
-            ui.click(a,"See what needs review");
-            assertNotNull(ui.find(a,"Check backups"));
-            assertNotNull(ui.ui.find(a.getWindow().getDecorView(),TextView.class,"72 matched by time only"));
-            ui.click(a,"Check backups");
+            assertNull(ui.find(a,"Some items need review"));
+            assertNotNull(ui.find(a,"3 skipped during the check"));
+            ui.click(a,"See 3 unconfirmed items");
+            AlertDialog dialog=awaitItems();
+            assertNotNull(ui.visible(dialog.getWindow().getDecorView(),"Waiting for Gmail"));
+            assertNotNull(ui.visible(dialog.getWindow().getDecorView(),"Attachment too large"));
+            assertNotNull(ui.visible(dialog.getWindow().getDecorView(),"Messages share a time"));
+            assertEquals("Check Gmail",dialog.getButton(AlertDialog.BUTTON_POSITIVE).getText().toString());
+            assertNull(shadowOf(a).getNextStartedActivity());assertNull(shadowOf(a).getNextStartedService());
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            shadowOf(Looper.getMainLooper()).idle();
             assertEquals(CoverageActivity.class.getName(),shadowOf(a).getNextStartedActivity().getComponent().getClassName());
             assertNull(shadowOf(a).getNextStartedService());assertFalse(Backfill.exists(p));
         }
@@ -46,11 +66,13 @@ public class Design38Test {
             .putLong("backfill.result.matched",3).putLong("backfill.result.held",3)
             .putLong("backfill.result.pending",1).commit();
         try(ActivityController<ArchiveActivity> c=start()){
-            ArchiveActivity a=c.get();assertNotNull(ui.find(a,"12,393"));assertNotNull(ui.find(a,"4"));
-            assertNotNull(ui.find(a,"Confirmed"));assertNotNull(ui.find(a,"Matched"));
-            assertNotNull(ui.find(a,"3 on hold  ·  1 awaiting Gmail"));assertNull(ui.find(a,"No gaps found"));
+            ArchiveActivity a=c.get();assertNotNull(ui.find(a,"12,396 of 12,400 confirmed in Gmail"));
+            assertNotNull(ui.find(a,"Backup finished"));
+            assertNotNull(ui.find(a,"3 skipped  ·  1 awaiting Gmail"));assertNull(ui.find(a,"No gaps found"));
             ui.ui.capture(a,"exceptions");
-            ui.click(a,"See what needs review");assertNotNull(ui.find(a,"Check backups"));
+            ui.click(a,"See 4 unconfirmed items");
+            assertNotNull(ui.visible(awaitItems().getWindow().getDecorView(),"3 skipped  ·  1 awaiting Gmail"));
+            assertNull(shadowOf(a).getNextStartedService());assertFalse(Engine.running.get());
         }
     }
     @Test public void automaticAccessNarrowsImmediatelyAndDoesNotExpandOnReselection(){
@@ -77,7 +99,7 @@ public class Design38Test {
             assertEquals(Match.FIRST,p.getLong("ui.start",-1));
         }
         try(ActivityController<ArchiveActivity> c=start()){
-            ArchiveActivity a=c.get();ui.click(a,"Settings");assertNotNull(ui.find(a,"All dates"));
+            ArchiveActivity a=c.get();ui.click(a,"Settings");ui.click(a,"What to back up");assertNotNull(ui.find(a,"All dates"));a.onBackPressed();
             ui.click(a,"Backup");ui.click(a,"Check for new items");assertEquals(Match.FIRST,p.getLong("from",-1));
         }
     }

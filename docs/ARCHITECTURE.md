@@ -27,4 +27,10 @@ A matching key supplies stronger evidence than a historical timestamp. Some olde
 
 `InventoryRun` and `Catalog` maintain dated coverage. A draft scan is kept separate from published results. `History`, `HistoryMail` and the conversation browser use local metadata and fetch details on demand. `GroupSweep` looks for missing participant information. Incomplete evidence can keep replies separate to avoid merging unrelated groups. `PreviewCache` stores bounded thumbnails. `RecoveryCheck` evaluates archive evidence without inserting messages into Android.
 
+The conversation index normalizes phone numbers and matches sorted participant sets. The parser checks address roles against the mail addresses and rejects incomplete or conflicting roles. A reference with an installation identifier and matching Android thread number can corroborate a complete group envelope. A thread number alone cannot join messages. If the owner remains unknown, incoming replies stay separate from sent messages until an owner number resolves them.
+
+Visible one-message groups are checked independently of any background checkpoint. A saved, exact phone comparison can supply the participant list offline. Other repairs use bounded read-only header queries with immutable Gmail IDs. New roster evidence, group totals, and the cursor of a background sweep are committed transactionally. Source identities, upload keys and receipt matching stay unchanged.
+
+The home summary separates the upload plan from the preceding scan. Status details compare planned rows against receipts and page through saved exceptions without reading bodies or issuing uploads. A pending upload is never presumed lost. Short message reads use bounded IMAP requests with identity checks. Only short, complete texts are reused in memory.
+
 The [index export](SETUP.md) can transfer comparison evidence to a compatible empty installation. It does not transfer the coverage catalog, user settings or permission to upload.

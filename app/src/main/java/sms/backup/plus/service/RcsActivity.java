@@ -101,7 +101,7 @@ public final class RcsActivity extends Activity {
         phrase.setFilters(new InputFilter[]{new InputFilter.LengthFilter(256)});
         phrase.setBackground(fill(CANVAS,10));phrase.setPadding(dp(12),dp(12),dp(12),dp(12));
         LinearLayout.LayoutParams input=new LinearLayout.LayoutParams(-1,-2);input.topMargin=dp(10);search.addView(phrase,input);
-        phrase.setOnFocusChangeListener((v,on)->{if(on)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);});
+
         phrase.setOnEditorActionListener((v,id,event)->{if(id==EditorInfo.IME_ACTION_SEARCH){request(true);return true;}return false;});
         check=button(search,"Find on this phone",GREEN,WHITE,()->request(true));
         answer=label(search,"",15,NAVY,true);answer.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);

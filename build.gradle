@@ -37,7 +37,7 @@ allprojects {
     repositories {
         google { content { includeGroupByRegex "com[.]android.*"; includeGroupByRegex "androidx.*"; includeGroupByRegex "com[.]google[.]testing.*"; includeGroupByRegex "com[.]google[.]android.*" } }
         mavenCentral()
-        maven { url "https://jitpack.io" }
+        maven { url "https://jitpack.io"; content { includeGroup "com.github.jberkel.k-9" } }
     }
 }
 

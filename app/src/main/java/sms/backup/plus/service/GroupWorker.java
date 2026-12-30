@@ -74,7 +74,8 @@ public class GroupWorker extends Worker {
                     sweep=new GroupSweep(h,new NameBook(c).self,stamp);
                     int committed=0;
                     while(sweep.step(ids->headers(reader,ids),guard)){
-                        if(++committed%8==0&&sweep.moved>0)notifyChange(p,identity);
+                        if(sweep.moved>0&&(committed==0||committed%8==0))notifyChange(p,identity);
+                        committed++;
                         if(SystemClock.elapsedRealtime()>=until)return Result.retry();
                     }
                     return Result.success();

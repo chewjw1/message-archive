@@ -91,12 +91,16 @@ public class Browser310Test {
             Browser a=control.get();settle(a);
             assertEquals(0,a.reads);assertNotNull(ui.find(a,"2011"));assertNotNull(ui.find(a,"Alex Rivera"));
             ui.ui.capture(a,"conversation-list");
+            assertEquals(0,a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE);
             assertTrue(((View)ui.find(a,"Alex Rivera").getParent().getParent().getParent()).performClick());
             settle(a);assertEquals(6,a.reads);
             assertNotNull(ui.find(a,message(0)));assertNotNull(ui.find(a,message(5)));
             ui.ui.capture(a,"conversation");
             assertTrue((a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0);
             a.onBackPressed();settle(a);assertNotNull(ui.find(a,"Jordan Lee"));assertNull(ui.find(a,message(2)));
+            assertEquals(0,a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE);
+            assertTrue(((View)ui.find(a,"Alex Rivera").getParent().getParent().getParent()).performClick());
+            settle(a);assertEquals(6,a.reads);assertNotNull(ui.find(a,message(5)));
             assertNull(shadowOf(a).getNextStartedService());
             ui.p.edit().putString("account","b@example.test").commit();shadowOf(Looper.getMainLooper()).idle();assertTrue(a.isFinishing());
         }

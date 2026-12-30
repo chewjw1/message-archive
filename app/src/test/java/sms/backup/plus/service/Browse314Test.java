@@ -38,6 +38,12 @@ public class Browse314Test {
     }
     @Before public void setup()throws Exception{f.setup();f.seed();ui.p.edit().putInt("browse.photo.network",0).commit();PreviewCache.clear(ui.app,EMAIL);}
     @After public void cleanup(){PreviewCache.clear(ui.app,EMAIL);f.after();}
+    static View icon(Activity a,String name){
+        ArrayList<View> views=new ArrayList<>();
+        a.getWindow().getDecorView().findViewsWithText(views,name,View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+        for(View b:views)if(name.contentEquals(b.getContentDescription())&&b.isShown())return b;
+        return null;
+    }
     @Test public void oneTapBrowseOpensPeopleAcrossYearsAndReturnsToSettings()throws Exception{
         try(ActivityController<ArchiveActivity> home=Robolectric.buildActivity(ArchiveActivity.class).setup()){
             ArchiveActivity screen=home.get();
@@ -49,12 +55,15 @@ public class Browse314Test {
             try(ActivityController<ConversationActivity> ctrl=Robolectric.buildActivity(ConversationActivity.class,target).setup()){
                 ConversationActivity a=ctrl.get();f.settle(a);
                 assertNotNull(ui.find(a,"All years"));assertNotNull(ui.find(a,"Alex Rivera"));
-                assertEquals("Name, number or message",new HistoryUi313Test().findEdit(a.root).getHint());assertNull(ui.find(a,"Talk"));assertNotNull(ui.find(a,"Media"));
+                assertEquals("Search",new HistoryUi313Test().findEdit(a.root).getHint());assertNull(ui.find(a,"Talk"));assertNotNull(icon(a,"Media"));
                 assertTrue(ui.find(a,"Browse").isSelected());ui.ui.capture(a,"browse");
+                android.graphics.Rect rect=new android.graphics.Rect();
+                assertTrue(icon(a,"Media").getGlobalVisibleRect(rect));assertTrue(rect.width()>=96);
+                assertNotNull(icon(a,"Refresh"));
                 ui.click(a,"Settings");assertTrue(a.isFinishing());
                 assertEquals(Activity.RESULT_OK,shadowOf(a).getResultCode());
                 screen.onActivityResult(req.requestCode,Activity.RESULT_OK,shadowOf(a).getResultIntent());
-                assertNotNull(ui.find(screen,"Photo previews"));
+                assertNotNull(ui.find(screen,"Offline access & photos"));
             }
             assertNull(shadowOf(screen).getNextStartedService());
         }

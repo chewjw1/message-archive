@@ -9,6 +9,13 @@ final class PhoneWindow {
     static final long DAY=86400000L, OVERLAP=2*DAY;
     static final String FINISHED="phone.finished",AUTO_KEY="phone.auto.scope",AUTO_END="phone.auto.end",AUTO_FULL="phone.auto.full";
     static long recent(SharedPreferences p,String scope,long selectedFrom,long now){
+        // A short overlap can omit older rows left out of a completed transfer.
+        // The normal check honors the full range the user selected and only
+        // proposes candidates. Receipt verification remains mandatory.
+        String last=p.getString("last","");
+        if(last.startsWith("Backfill finished")&&
+           (!last.equals(p.getString("backfill.result.report",""))||
+            p.getLong("backfill.result.held",-1)!=0||p.getLong("backfill.result.pending",-1)!=0))return 0;
         long end=p.getLong("until",0);
         if(p.getLong("previewUncertain",0)>0||end>now||end-OVERLAP<=selectedFrom||!scope.equals(p.getString(FINISHED,""))
             ||!scope.equals(p.getString("ready",""))||!p.contains("sealed")||p.contains("missingCheckpoint"))return 0;

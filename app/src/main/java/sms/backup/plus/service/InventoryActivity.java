@@ -28,6 +28,9 @@ public class InventoryActivity extends LocalScreen {
     private String account,login,query="",kind="All";
     private int year,month,page;
     private volatile int revision;
+    static final String BROWSE_SCAN="browseScan";
+    static String binding(SharedPreferences p){return Match.sha(p.getString("account","")+"/"+Backfill.login(p));}
+    private boolean fromBrowse,estimateOnce,returnWhenDone;
     private boolean resumed,working,expanded,seenBusy,seenBlocked,connected;
     private LinearLayout tools,commands,content;
     private TextView progress,heading;
@@ -53,6 +56,10 @@ public class InventoryActivity extends LocalScreen {
         super.onCreate(state);
         root.setBackgroundColor(WHITE);
         prefs=Vault.prefs(this);account=prefs.getString("account","");login=Backfill.login(prefs);
+        fromBrowse=getIntent().hasExtra(BROWSE_SCAN);
+        if(fromBrowse&&!binding(prefs).equals(getIntent().getStringExtra(BROWSE_SCAN))){finish();return;}
+        estimateOnce=fromBrowse&&state==null&&!InventoryRun.busy();
+        returnWhenDone=fromBrowse&&(InventoryRun.busy()||state!=null&&state.getBoolean("returnAfterScan"));
         connected=!account.isEmpty()&&prefs.contains("sealed");
         LinearLayout bar=ui.box(root,true);ui.pad(bar,0,3,0,8);
         Button up=ui.iconButton(bar,"Back","back",this::up);
@@ -77,7 +84,7 @@ public class InventoryActivity extends LocalScreen {
     @Override protected void onSaveInstanceState(Bundle out){
         // The search field may contain a private phone number. Keep it out of saved state.
         if(query.isEmpty()){out.putInt("y",year);out.putInt("m",month);out.putInt("p",page);}
-        out.putString("k",kind);super.onSaveInstanceState(out);
+        out.putBoolean("returnAfterScan",returnWhenDone);out.putString("k",kind);super.onSaveInstanceState(out);
     }
     @Override protected void onResume(){
         super.onResume();
@@ -164,7 +171,7 @@ public class InventoryActivity extends LocalScreen {
     Catalog.Model read(String type,String text,int y,int m,int p)throws Exception{
         try(Catalog c=new Catalog(this,account)){
             Catalog.Model result=c.read(type,text,y,m,p);
-            if(result.completed==0)result.history=SavedYears.read(this,account);
+            if(result.completed==0&&!fromBrowse)result.history=SavedYears.read(this,account);
             return result;
         }
     }
@@ -181,7 +188,15 @@ public class InventoryActivity extends LocalScreen {
                     if(token!=revision||!valid()||!resumed)return;
                     snapshot=result;
                     try{zone=ZoneId.of(result.zone);}catch(RuntimeException ignored){zone=ZoneId.systemDefault();}
+                    if(returnWhenDone&&!InventoryRun.busy()){
+                        returnWhenDone=false;
+                        String status=InventoryRun.status(this);
+                        if(result.completed>0&&!result.partial&&(status.startsWith("Coverage updated.")||status.startsWith("Gmail inventory ready."))){
+                            finish();return;
+                        }
+                    }
                     controls();render();
+                    if(estimateOnce){estimateOnce=false;if(available())estimate();}
                 });
             }catch(Exception error){runOnUiThread(()->{
                 if(token!=revision||!valid())return;
@@ -196,7 +211,7 @@ public class InventoryActivity extends LocalScreen {
     }
     private void controls(){
         commands.removeAllViews();progress=null;
-        heading.setText(year==0?"By year":period(year,month));
+        heading.setText(year==0?(fromBrowse?"Scan Gmail":"By year"):period(year,month));
         boolean current=snapshot!=null&&snapshot.completed>0;
         boolean draft=snapshot!=null&&snapshot.partial;
         String status=InventoryRun.status(this);
@@ -237,7 +252,7 @@ public class InventoryActivity extends LocalScreen {
                 }
             }
         }
-        if(year==0&&!hasSms()&&available()){
+        if(!fromBrowse&&year==0&&!hasSms()&&available()){
             ui.space(commands,8);
             label(commands,"Allow SMS to compare Gmail with this phone.",14,MUTED,false);
             ui.row(commands,"Allow SMS in Settings","gear",()->startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -279,6 +294,12 @@ public class InventoryActivity extends LocalScreen {
                 controls();
                 if(size==null){feedback("Check your connection and Gmail sign-in.");return;}
                 if(!available())return;
+                if(fromBrowse){
+                    new AlertDialog.Builder(this).setTitle("Scan for conversations?")
+                        .setMessage(size+"\n\nRead headers in All Mail, Spam and Trash, including unrelated email. Save archive names, numbers and dates on this phone. Nothing uploads.")
+                        .setNegativeButton("Cancel",(d,i)->finish()).setPositiveButton("Start scan",(d,i)->begin(false)).show();
+                    return;
+                }
                 boolean allowed=hasSms();
                 String phone=allowed?"Compare also checks texts and media on this phone.":"SMS access is off. Only Gmail will be checked.";
                 AlertDialog.Builder offer=new AlertDialog.Builder(this).setTitle("Check backups?")
@@ -296,7 +317,7 @@ public class InventoryActivity extends LocalScreen {
     private void begin(boolean phone){
         if(!available()){note("Wait for the current task to finish.");return;}
         try{
-            InventoryRun.start(this,phone);seenBusy=true;controls();
+            InventoryRun.start(this,phone);returnWhenDone=fromBrowse;seenBusy=true;controls();
             main.removeCallbacks(watch);main.postDelayed(watch,300);
         }catch(Exception e){feedback("Couldn’t start the scan. Try again later.");}
     }

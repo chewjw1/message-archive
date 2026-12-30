@@ -21,23 +21,23 @@ public class Privacy318Test {
     final Design37Test ui=new Design37Test();
     @Before public void init(){ui.init();}
     @After public void exit(){ArchiveWorker.inProgress=false;ui.reset();}
-    void secure(){
+    void shareable(){
         AlertDialog a=ShadowAlertDialog.getLatestAlertDialog();
-        assertTrue(a.isShowing());assertTrue((a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0);
+        assertTrue(a.isShowing());assertTrue((a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)==0);
         a.dismiss();
     }
-    @Test public void mailboxAddressAndHistoryAreProtectedOnTheirOwnWindows()throws Exception{
+    @Test public void approvalWindowsAndStatusReportsAllowScreenshots()throws Exception{
         ui.fixture();
         try(var ctrl=Robolectric.buildActivity(ArchiveActivity.class).setup()){
             ArchiveActivity a=ctrl.get();
-            ui.click(a,"Back up now");secure();
-            ui.click(a,"Settings");ui.click(a,"Automatic backups");ui.click(a,"Enable automatic backups");secure();
-            ReportView.show(new ArchiveUi(a),"Activity","Dates and counts");secure();
+            ui.click(a,"Back up now");shareable();
+            ui.click(a,"Settings");ui.click(a,"Automatic backups");ui.click(a,"Enable automatic backups");shareable();
+            ReportView.show(new ArchiveUi(a),"Activity","Dates and counts");shareable();
             assertEquals(0,ui.p.getLong("auto",0));
         }
         ui.p.edit().remove("approved").remove("ready").putString("missingCheckpoint",Match.sha(EMAIL)).commit();
         try(var ctrl=Robolectric.buildActivity(ArchiveActivity.class).setup()){
-            ui.click(ctrl.get(),"Scan Gmail");secure();assertFalse(Engine.running.get());
+            ui.click(ctrl.get(),"Scan Gmail");shareable();assertFalse(Engine.running.get());
         }
     }
     @Test public void sourceClickJustAsAutomaticBackupStartsNarrowsImmediately()throws Exception{

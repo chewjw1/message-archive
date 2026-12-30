@@ -117,7 +117,7 @@ public class Design37Test {
             ArchiveActivity a=c.get();
             assertNull(find(a,"Disconnect Gmail"));click(a,"Connect Gmail");
             assertNotNull(find(a,"Connect and check"));assertNull(find(a,"Details"));
-            assertTrue((a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0);
+            assertTrue((a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)==0);
             a.onBackPressed();assertNotNull(find(a,"Connect Gmail"));click(a,"What to back up");
             assertFalse(((CheckBox)find(a,"Call history")).isChecked());
             assertEquals(3,p.getInt("mask",0));
@@ -138,8 +138,8 @@ public class Design37Test {
     @Test public void changingSourcesDisablesSavedApprovalAndBackReturnsToSettings(){
         try(ActivityController<ArchiveActivity> c=Robolectric.buildActivity(ArchiveActivity.class).setup()){
             ArchiveActivity a=c.get();
-            click(a,"Settings");click(a,"What to back up");click(a,"Text messages");a.onBackPressed();
-            assertNotNull(find(a,"Date range"));a.onBackPressed();
+            click(a,"Settings");click(a,"What to back up");click(a,"Text messages");assertNotNull(find(a,"Date range"));a.onBackPressed();
+            assertNotNull(find(a,"What to back up"));a.onBackPressed();
             assertNull(find(a,"Back up now"));assertNotNull(find(a,"Check for new items"));
             assertFalse(Backfill.exists(p));assertNull(shadowOf(a).getNextStartedService());
         }

@@ -66,7 +66,7 @@ public class HistoryUi313Test {
     @Test public void statsNavigateToMonthAndOpenOriginalWithoutChangingQueue()throws Exception{
         try(ActivityController<Screen> ctrl=Robolectric.buildActivity(Screen.class,intent("stats")).setup()){
             Screen a=ctrl.get();waitFor(a);
-            assertTrue((a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0);
+            assertTrue((a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)==0);
             assertNotNull(ui.find(a,"6 messages"));assertNotNull(ui.find(a,"3 sent   ·   3 received"));
             assertNotNull(ui.find(a,"1 min"));assertEquals(0,a.opens);ui.ui.capture(a,"conversation-stats");
             assertTrue(((View)ui.find(a,"2011").getParent()).performClick());waitFor(a);
@@ -112,6 +112,7 @@ public class HistoryUi313Test {
             findEdit(a.root).setText("coffee");ui.click(a,"Search Gmail");waitFor(a);
             assertEquals(1,a.opens);assertEquals(1,a.reads);
             View result=ui.find(a,Browser310Test.message(5));assertNotNull(result);
+            assertTrue((a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0);
             ui.ui.capture(a,"conversation-search");assertTrue(((View)result.getParent()).performClick());
             assertEquals("6",shadowOf(a).getNextStartedActivity().getStringExtra("anchor"));
         }
