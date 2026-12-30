@@ -1,25 +1,33 @@
-<img src="brand/SMS-Backup-Logo.svg" width="68" alt="">
+<img src="brand/SMS-Backup-Logo.svg" width="64" alt="">
 
-# SMS Archive
+# SMS Archive – Android SMS and MMS backup to Gmail
 
-**4.0.0-beta02 · Android 9 and later · Prerelease**
+Back up texts, supported photos and videos, and optional call history to Gmail. Search old conversations by person, year or message, even if you no longer have the phone that sent them.
 
-[**Download the signed APK**](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-beta02/SMS-Archive-4.0.0-beta02.apk) · [ZIP with the same APK](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-beta02/SMS-Archive-4.0.0-beta02.zip) · [Release notes and checksums](https://github.com/chewjw1/message-archive/releases/tag/v4.0.0-beta02)
+**Already using [SMS Backup+](https://github.com/jberkel/sms-backup-plus)?** This free, open-source Android app can continue your existing Gmail archive. Compare it with your phone, review what’s missing and choose what to save.
 
-Start a Gmail archive or continue an existing [SMS Backup+](https://github.com/jberkel/sms-backup-plus) archive. Compare the messages on your phone with Gmail, review what’s missing and save the items you approve. Search a conversation across years, including photos and videos from old phones.
+[**Visit SMS Archive**](https://chewjw1.github.io/message-archive/) · [Setup guide](docs/SETUP.md) · [Privacy](PRIVACY.md) · [How matching works](docs/ARCHITECTURE.md) · [Build and test](docs/TESTING.md) · [Changes](CHANGELOG.md)
 
-[Setup guide](docs/SETUP.md) · [Privacy](PRIVACY.md) · [Build and test](docs/TESTING.md) · [How matching works](docs/ARCHITECTURE.md) · [Changes](CHANGELOG.md)
+## Download for Android 9 or later
 
-> [!IMPORTANT]
-> **Turn off Gmail’s IMAP folder size limits before you start.** Empty and small archives work. Use `SMS` for texts and media, and `Call log` for calls. If you’re starting fresh, you can [create missing labels](docs/SETUP.md) after connecting. If you have an existing archive, show its labels in IMAP first. A count that could indicate a truncated mailbox stops the check.
+**4.0.0-beta02 · Prerelease** · [**Signed APK**](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-beta02/SMS-Archive-4.0.0-beta02.apk) · [ZIP with the same APK](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-beta02/SMS-Archive-4.0.0-beta02.zip) · [Release notes and checksums](https://github.com/chewjw1/message-archive/releases/tag/v4.0.0-beta02)
+
+The app connects directly to Gmail. There are no ads or analytics. A dedicated Google app password gives broad mailbox access, and the scan can read headers of unrelated mail. Backups are readable in Gmail. Try a spare phone and a dedicated test account first.
 
 <p>
-  <img src="docs/images/ready.png" width="31%" alt="Backup screen with a reviewed batch and backup button">
-  <img src="docs/images/browse.png" width="31%" alt="Conversation list with search and a year filter">
-  <img src="docs/images/settings.png" width="31%" alt="Settings for sources, scheduling and filters">
+  <img src="docs/images/browse.png" width="32%" alt="Search archived conversations by name, number, message or year">
+  <img src="docs/images/ready.png" width="32%" alt="Preview of the number of items ready to back up to Gmail">
 </p>
 
 *Screens use fictional test data.*
+
+## How to continue an SMS Backup+ archive
+
+1. Pause other apps and phones backing up to the same Gmail account. Keep an independent copy of important messages. SMS Archive installs separately from SMS Backup+ and earlier private builds. Each keeps its own index, filters and pending work.
+2. **Turn off Gmail’s IMAP folder size limits before scanning.** Show the original `SMS` and `Call log` labels in IMAP. [Check the other required labels and account settings](docs/SETUP.md). The app pauses if the counts suggest Gmail may only be showing part of a folder.
+3. Connect the same account and preview a short date range. Verify existing matches before approving a backup. Older messages sometimes have only a timestamp to match against.
+
+Starting with an empty Gmail account? You can [create missing labels](docs/SETUP.md) after connecting. Automatic backups are off until you enable them.
 
 ## What you can do
 
@@ -29,13 +37,11 @@ Start a Gmail archive or continue an existing [SMS Backup+](https://github.com/j
 
 RCS coverage varies by phone and messaging app. A conversation may appear as MMS or be absent. This build does not import WhatsApp, LINE or textPlus. Recovery checks are read-only. The app cannot write messages back to your phone.
 
-## Try the beta
+## First backup and verification
 
-This is an independent fork. It installs separately from SMS Backup+ and earlier private builds. Their local index, filters, coverage and pending work stay with those installations. **Pause other backup apps for the same Gmail account before writing.** Keep an independent copy of anything irreplaceable.
-
-1. Read the [account and permission requirements](docs/SETUP.md). Gmail access uses a Google app password with broad account access. Backups are readable in Gmail.
-2. Install the [signed APK](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-beta02/SMS-Archive-4.0.0-beta02.apk). If you downloaded the ZIP, extract it and open the APK. The separate GitHub “Source code” archives are for developers.
-3. Start with a spare phone and a dedicated test account. Follow the [first backup and verification guide](docs/SETUP.md). Do not delete originals based on a count or a matching timestamp.
+1. Read the [account and permission requirements](docs/SETUP.md). Use a dedicated Google app password. Never enter your regular Google password.
+2. Open the signed APK on Android. If you downloaded the ZIP, extract the APK first. The separate GitHub source archives are for developers.
+3. Choose **Backup → More options → Try up to 10 items**. This sends real messages to Gmail. [Check the copies and attachments](docs/SETUP.md#write-a-small-batch-and-verify-it) and scan the same range again. Keep your originals even when the counts match.
 
 ## Support SMS Archive
 

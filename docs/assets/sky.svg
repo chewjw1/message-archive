@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="590" viewBox="0 0 600 590">
+  <defs>
+    <linearGradient id="wash" x1=".2" y1="0" x2=".85" y2=".96">
+      <stop stop-color="#e9f2ff"/><stop offset=".68" stop-color="#d5e5ff"/><stop offset="1" stop-color="#d9f6f2"/>
+    </linearGradient>
+    <g id="spark"><path d="M0-15C1-5 4-1 13 0 4 2 2 4 0 15-2 4-3 2-13 0-4-1-2-5 0-15Z"/></g>
+  </defs>
+  <circle cx="306" cy="309" r="244" fill="url(#wash)"/>
+  <path d="M49 257C27 106 164 98 165 148 166 204 50 105 139 103S405 149 486 117C525 102 546 85 553 72" stroke="#658ecd" fill="none" stroke-linecap="round" stroke-width="2.4" stroke-dasharray="5 8"/>
+  <g transform="translate(480 101) rotate(-8)">
+    <path d="m0 0 111-37-63 89-11-34z" fill="#749dff"/>
+    <path d="M37 18 26 43l31-19 54-61z" fill="#133ca5"/>
+    <path d="M37 18 26 43l3-27 82-53z" fill="#b5d3ff"/>
+    <path d="m37 18 74-55-42 80z" fill="#356bf0"/>
+  </g>
+  <use href="#spark" x="94" y="83" fill="#ffac32"/>
+  <use href="#spark" transform="translate(65 103) scale(.54)" fill="#ffbf55"/>
+  <use href="#spark" transform="translate(491 500) scale(1.12)" fill="#098a80"/>
+  <use href="#spark" transform="translate(522 484) scale(.6)" fill="#4fbbb1"/>
+  <use href="#spark" transform="translate(101 466) scale(.98)" fill="#3869e9"/>
+  <circle cx="132" cy="491" r="5.5" fill="#86a7f8"/>
+  <circle cx="514" cy="239" r="5.5" fill="#fff"/>
+</svg>
