@@ -18,6 +18,7 @@ final class MediaFeed extends RecyclerView.Adapter<MediaFeed.Tile> {
     final HistoryActivity screen;
     final int token,bit,year;
     final History db;
+    final History.Direction side;
     final String person,email;
     final long[] order;
     final boolean gallery;
@@ -41,9 +42,9 @@ final class MediaFeed extends RecyclerView.Adapter<MediaFeed.Tile> {
     };
     private volatile int near;
     MediaFeed(HistoryActivity a,int token,History db,String person,int year,String email,
-              int bit,long[] order,int first,List<Threads.Item> initial,boolean explicit){
+              int bit,History.Direction side,long[] order,int first,List<Threads.Item> initial,boolean explicit){
         this.screen=a;this.token=token;this.db=db;this.person=person;this.year=year;this.email=email;
-        this.bit=bit;this.order=order;gallery=bit==PHOTO||bit==VIDEO;
+        this.bit=bit;this.side=side;this.order=order;gallery=bit==PHOTO||bit==VIDEO;
         pages.put(first,initial);near=first;
         previews=gallery?new GalleryPreviews(this,explicit):null;
         a.gallery.addOnScrollListener(scroll);
@@ -73,7 +74,7 @@ final class MediaFeed extends RecyclerView.Adapter<MediaFeed.Tile> {
                 return;
             }
             try{
-                List<Threads.Item> loaded=db.mediaPage(person,year,bit,order,page*PAGE,PAGE);
+                List<Threads.Item> loaded=db.mediaPage(person,year,bit,order,page*PAGE,PAGE,side);
                 screen.post(token,()->{
                     pending.remove(page);
                     if(!active()||Math.abs(page-near)>2)return;

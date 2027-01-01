@@ -341,6 +341,13 @@ final class History implements AutoCloseable {
             db.setTransactionSuccessful();
         }finally{db.endTransaction();}
     }
+    // Direction belongs to the message, even in a merged conversation.
+    // Unclassified legacy messages remain available in All only.
+    enum Direction {
+        ALL("All",""), RECEIVED("Received"," AND a.dir=2 "), SENT("Sent"," AND a.dir=1 ");
+        final String label,sql;
+        Direction(String label,String sql){this.label=label;this.sql=sql;}
+    }
     private static String scope(String key,int year){
         return " WHERE 1"+(key.isEmpty()?"":" AND a.who=?")+(year==0?"":" AND a.y=?")+" ";
     }
@@ -352,8 +359,11 @@ final class History implements AutoCloseable {
         return args(values.toArray());
     }
     List<String> pending(String key,int y,long before,int limit){
+        return pending(key,y,before,limit,Direction.ALL);
+    }
+    List<String> pending(String key,int y,long before,int limit,Direction side){
         List<String> out=new ArrayList<>();
-        try(Cursor r=db.rawQuery("SELECT a.id FROM routes a LEFT JOIN parts b ON a.id=b.id "+scope(key,y)+
+        try(Cursor r=db.rawQuery("SELECT a.id FROM routes a LEFT JOIN parts b ON a.id=b.id "+scope(key,y)+side.sql+
               "AND a.t IN ('MMS','RCS') AND b.id IS NULL AND a.r<? ORDER BY a.r DESC LIMIT "+limit,bind(key,y,before))){
             while(r.moveToNext())out.add(r.getString(0));
         }
@@ -361,7 +371,10 @@ final class History implements AutoCloseable {
     }
     long row(String id){return DatabaseUtils.longForQuery(db,"SELECT r FROM routes WHERE id=?",args(id));}
     int unknown(String key,int y){
-        return (int)DatabaseUtils.longForQuery(db,"SELECT count(*) FROM routes a LEFT JOIN parts b ON a.id=b.id "+scope(key,y)+
+        return unknown(key,y,Direction.ALL);
+    }
+    int unknown(String key,int y,Direction side){
+        return (int)DatabaseUtils.longForQuery(db,"SELECT count(*) FROM routes a LEFT JOIN parts b ON a.id=b.id "+scope(key,y)+side.sql+
             "AND a.t IN ('MMS','RCS') AND b.id IS NULL",bind(key,y));
     }
     // Keep only row numbers for the selection. A stable order and keyed detail
@@ -370,8 +383,11 @@ final class History implements AutoCloseable {
         return bit==TEXT?"COALESCE(b.bits,CASE WHEN a.t='SMS' THEN 1 ELSE 0 END)=1":"(b.bits & "+bit+")<>0";
     }
     long[] mediaRows(String key,int y,int bit){
+        return mediaRows(key,y,bit,Direction.ALL);
+    }
+    long[] mediaRows(String key,int y,int bit,Direction side){
         check();syncCodes();
-        String sql="SELECT a.r FROM routes a LEFT JOIN parts b ON b.id=a.id "+scope(key,y)+
+        String sql="SELECT a.r FROM routes a LEFT JOIN parts b ON b.id=a.id "+scope(key,y)+side.sql+
             "AND "+mediaTest(bit)+" ORDER BY a.ms DESC,a.r DESC";
         try(Cursor rows=db.rawQuery(sql,bind(key,y))){
             long[] out=new long[rows.getCount()];
@@ -381,6 +397,9 @@ final class History implements AutoCloseable {
         }
     }
     List<Threads.Item> mediaPage(String key,int year,int bit,long[] order,int first,int size){
+        return mediaPage(key,year,bit,order,first,size,Direction.ALL);
+    }
+    List<Threads.Item> mediaPage(String key,int year,int bit,long[] order,int first,int size,Direction side){
         check();syncCodes();
         if(first<0||first>order.length||size<1||size>96)throw new IllegalArgumentException();
         int count=Math.min(order.length-first,size);
@@ -388,7 +407,7 @@ final class History implements AutoCloseable {
         Object[] ids=new Object[count];
         for(int i=0;i<count;i++)ids[i]=order[first+i];
         String slots=String.join(",",Collections.nCopies(count,"?"));
-        String sql=ITEM+scope(key,year)+"AND a.r IN ("+slots+") AND "+mediaTest(bit)+" ORDER BY a.ms DESC,a.r DESC";
+        String sql=ITEM+scope(key,year)+side.sql+"AND a.r IN ("+slots+") AND "+mediaTest(bit)+" ORDER BY a.ms DESC,a.r DESC";
         List<Threads.Item> out=new ArrayList<>(count);
         try(Cursor r=db.rawQuery(sql,bind(key,year,ids))){
             while(r.moveToNext()){

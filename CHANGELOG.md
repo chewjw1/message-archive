@@ -1,5 +1,11 @@
 # Changes
 
+## 4.0.0-rc04
+
+- Choose **Received**, **Sent** or **All** in the full gallery or a conversation. Direction follows each message, including group replies. Older items with no direction appear only in **All**.
+- Daily backups target a local time, initially 2 a.m. Adjust **Start time** in **Settings → Automatic backups**. Updating preserves the original start date, selected sources and backup history. Automatic backup stays off if it was off.
+- Raise the daily batch size from 100 to 1,000. Slow connections can trigger smaller batches. The app checks outstanding uploads before continuing and keeps uncertain items for review. Hourly and weekly limits stay at 100 per batch.
+
 ## 4.0.0-rc03
 
 - Browse puts search and the year picker on one line, moves media and refresh into the title bar, and replaces repeated phone numbers with contact initials and group icons.

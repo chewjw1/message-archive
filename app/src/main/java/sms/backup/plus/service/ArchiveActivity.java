@@ -58,7 +58,7 @@ public final class ArchiveActivity extends Activity {
     private Fold checks,phonePreview,more;
     private LinearLayout panel,backupOptions,quickActions;
     private TextView activityTitle,activityNote;
-    private Button autoReport,frequency,detailsHome;
+    private Button autoReport,frequency,startTime,detailsHome;
     private Destination years;
     private int dialHeight;
     private BackupSteps steps;
@@ -407,6 +407,7 @@ public final class ArchiveActivity extends Activity {
         nextTime=clockLine("Next attempt","clock");u.space(clockCard,12);u.line(clockCard);u.space(clockCard,12);
         lastRun=clockLine("Last run","history");
         frequency=pref(p,"Frequency","calendar",this::chooseFrequency);
+        startTime=pref(p,"Start time","clock",this::chooseTime);
         u.line(p);u.space(p,12);
         u.text(p,"New items back up on an unmetered connection when the battery isn’t low. Android sets the exact time.",15,u.soft,420);
         u.space(p,16);autoSetup=primary(p,"Go to Backup",()->go(HOME));
@@ -692,6 +693,8 @@ public final class ArchiveActivity extends Activity {
         available(checkPhone,!busy&&selected);available(checkRcs,!busy&&(mask()&2)!=0);
         available(filtersRow,!busy&&(mask()&3)!=0);
         available(frequency,!busy&&(enabled||ready));
+        available(startTime,!busy&&(enabled||ready));
+        rowVisible(startTime,AutoSchedule.hours(prefs)==AutoSchedule.DAILY);
         available(coverage,!busy&&same&&!awaiting&&!setup);
         show(autoSetup,!busy&&!enabled&&!ready);
         show(restoreIndex,!busy&&awaiting&&selected);
@@ -709,6 +712,7 @@ public final class ArchiveActivity extends Activity {
         set(auto,enabled?"Turn off automatic backups":"Enable automatic backups");
         String schedule=ArchiveWorker.heading(prefs);
         value(frequency,AutoSchedule.label(prefs));
+        value(startTime,AutoSchedule.timeLabel(this,prefs));
         if(schedule.equals("On"))schedule=AutoSchedule.label(prefs);
         set(autoInfo,enabled?schedule+"  ·  "+Engine.describeMask(ArchiveWorker.effective(prefs)):"Automatic backups are off");
         set(summary,enabled||ready?"":awaiting?"Scan Gmail or restore a saved index on Backup first.":"Check for new items on Backup first.");
@@ -934,19 +938,27 @@ public final class ArchiveActivity extends Activity {
                 dialog.dismiss();update();
             }).setNegativeButton("Cancel",null).show();
     }
+    private void chooseTime(){
+        int minute=AutoSchedule.minute(prefs);
+        new TimePickerDialog(this,(view,h,m)->{
+            AutoSchedule.changeTime(this,h*60+m);update();
+        },minute/60,minute%60,android.text.format.DateFormat.is24HourFormat(this)).show();
+    }
     private void schedule(){
         if(prefs.getLong("auto",0)>0){ArchiveWorker.set(this,false,0);update();return;}
         if(!scope().equals(prefs.getString("ready",""))){note("Check for new items first.");return;}
         String selection=scope(),login=Backfill.login(prefs);
-        int sources=mask(),hours=AutoSchedule.hours(prefs);
+        int sources=mask(),hours=AutoSchedule.hours(prefs),time=AutoSchedule.minute(prefs);
+        String when=AutoSchedule.label(prefs)+(hours==AutoSchedule.DAILY?" at "+AutoSchedule.timeLabel(this,prefs):"");
         Privacy315.safe(new AlertDialog.Builder(this).setTitle("Turn on automatic backups?")
-            .setMessage(email()+"\n"+AutoSchedule.label(prefs)+"  ·  "+Engine.describeMask(sources)+
+            .setMessage(email()+"\n"+when+"  ·  "+Engine.describeMask(sources)+
                 "\n\nOnly new items from now on. Your filters apply. "+(hours==AutoSchedule.HOURLY?
-                "Up to 100 items per run.":"Larger backups continue in batches of 100.")+" Pause other backup apps.")
+                "Up to 100 items per run.":hours==AutoSchedule.DAILY?
+                "Up to 1,000 items per batch. More batches run automatically.":"Larger backups continue in batches of 100.")+" Pause other backup apps.")
             .setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,i)->{
                 if(!selection.equals(scope())||!selection.equals(prefs.getString("ready",""))||
                     !login.equals(Backfill.login(prefs))||!email().equals(prefs.getString("account",""))||
-                    sources!=mask()||hours!=AutoSchedule.hours(prefs)||Backfill.exists(prefs)||Engine.running.get()){
+                    sources!=mask()||hours!=AutoSchedule.hours(prefs)||time!=AutoSchedule.minute(prefs)||Backfill.exists(prefs)||Engine.running.get()){
                     note("Your selection changed. Check your settings again.");return;
                 }
                 ArchiveWorker.set(this,true,sources);update();

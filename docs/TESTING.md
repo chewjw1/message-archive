@@ -40,9 +40,15 @@ The tests use local databases, scripted IMAP, simulated Android providers and in
 | Upgrade and resume | `Upgrade312Test`, `Backfill36Test`, `IndexCopyTest` |
 | First backup, label consent and interrupted first upload | `SmallArchiveTest`, `LabelSetupTest` |
 | Mailbox limits and receipts | `WireTest`, `Mailbox382Test`, `Integrity38Test` |
-| Interruptions and schedules | `Reliability318Test`, `Scheduled319Test`, `Pipeline382Test` |
+| Interruptions and schedules | `Reliability318Test`, `Schedule318Test`, `Scheduled319Test`, `Pipeline382Test` |
 | Account boundaries and caches | `Privacy315Test`, `Privacy318Test`, `PublicReadinessProbeTest` |
-| Browse, filters and completion UI | `Media3172Test`, `FilterFlowTest`, `Design38Test` |
+| Browse, filters and completion UI | `History313Test`, `Media3172Test`, `FilterFlowTest`, `Design38Test` |
+
+## RC4 checks
+
+- Install over RC3 with Daily enabled. Open the app once. Check the original source selection, the 2 a.m. local target and the next attempt. Change **Start time** and check that there is still only one schedule. Repeat with automatic backups disabled and confirm they stay off.
+- The simulated Gmail tests use a 1,007-item queue, an interrupted batch and a slow connection. For a phone test, use the overnight procedure below with **Daily** and a start time inside the test window. Compare each confirmed copy with the originals and check the next local start after the last batch.
+- Open **Browse → Media**, choose **Received**, scroll several pages and switch to videos. Compare with **Sent** and **All**. Repeat for a group and a single year. Check that unclassified directions appear only in **All**.
 
 ## Overnight device check
 

@@ -151,4 +151,64 @@ public class Schedule318Test {
         assertEquals(Result.retry(),ArchiveWorker.finish(p,T,7,2,true,false,false,true));
         assertEquals(0,p.getInt(ArchiveWorker.FAILURES,0));
     }
+    private long at(String iso){return java.time.Instant.parse(iso).toEpochMilli();}
+    @Test public void dailyUsesNextLocalStartAndClearsOverrideForOtherCadences(){
+        var zone=java.time.ZoneId.of("America/New_York");
+        long now=at("2026-12-31T04:30:00Z"),target=at("2026-12-31T07:00:00Z");
+        assertEquals(120,AutoSchedule.minute(p));
+        assertEquals(target,AutoSchedule.request(24,120,now,zone).getWorkSpec().getNextScheduleTimeOverride());
+        assertEquals(at("2027-01-01T07:00:00Z"),AutoSchedule.nextNight(target,120,zone));
+        assertEquals(at("2027-01-01T05:00:00Z"),AutoSchedule.nextNight(target+87*60000,0,zone));
+        for(int n:new int[]{1,168})assertEquals(Long.MAX_VALUE,
+            AutoSchedule.request(n,120,now,zone).getWorkSpec().getNextScheduleTimeOverride());
+    }
+    @Test public void springGapAndFallOverlapStayOnLocalCalendar(){
+        var zone=java.time.ZoneId.of("America/New_York");
+        long gap=AutoSchedule.nextNight(at("2026-03-08T04:30:00Z"),135,zone);
+        assertEquals(at("2026-03-08T07:15:00Z"),gap);
+        assertEquals(at("2026-03-09T06:15:00Z"),AutoSchedule.nextNight(gap,135,zone));
+        long first=AutoSchedule.nextNight(at("2026-11-01T04:10:00Z"),90,zone);
+        assertEquals(at("2026-11-01T05:30:00Z"),first);
+        assertEquals(at("2026-11-02T06:30:00Z"),AutoSchedule.nextNight(first+60000,90,zone));
+    }
+    @Test public void dailyTimePickerDoesNotEnableBackupsAndRetainsChoice()throws Exception{
+        try(var control=Robolectric.buildActivity(ArchiveActivity.class).setup()){
+            ArchiveActivity a=control.get();ui.click(a,"Settings");ui.click(a,"Automatic backups");
+            assertNotNull(ui.find(a,"Start time"));ui.ui.capture(a,"nightly");
+            ui.click(a,"Start time");
+            android.app.TimePickerDialog picker=(android.app.TimePickerDialog)ShadowAlertDialog.getLatestAlertDialog();
+            picker.updateTime(23,15);picker.getButton(-1).performClick();shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(1395,AutoSchedule.minute(p));assertEquals(0,ArchiveWorker.effective(p));
+            assertNotNull(ui.find(a,AutoSchedule.timeLabel(a,p)));
+            ui.click(a,"Frequency");shadowOf(ShadowAlertDialog.getLatestAlertDialog()).clickOnItem(1);
+            shadowOf(Looper.getMainLooper()).idle();assertNull(ui.find(a,"Start time"));
+            AutoSchedule.change(ui.app,24);assertEquals(1395,AutoSchedule.minute(p));
+            assertThrows(IllegalArgumentException.class,()->AutoSchedule.changeTime(ui.app,1440));
+        }
+    }
+    @Test public void existingDailyScheduleKeepsConsentAndRealignsAfterTerminalRun()throws Exception{
+        androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(ui.app,
+            new Configuration.Builder().setExecutor(Runnable::run).setTaskExecutor(Runnable::run).build());
+        WorkManager w=WorkManager.getInstance(ui.app);
+        p.edit().putLong("auto",T).putInt("autoMask",3).putInt(AutoSchedule.HOURS,24)
+            .putLong(PhoneWindow.AUTO_END,T+5000).commit();
+        AutoSchedule.reconcile(ui.app);
+        WorkInfo initial=w.getWorkInfosForUniqueWork(ArchiveWorker.NAME).get().get(0);
+        assertEquals(AutoSchedule.nextNight(System.currentTimeMillis(),120,java.time.ZoneId.systemDefault()),
+            initial.getNextScheduleTimeMillis());
+        AutoSchedule.changeTime(ui.app,93);
+        WorkInfo edited=w.getWorkInfoById(initial.getId()).get();
+        assertEquals(AutoSchedule.nextNight(System.currentTimeMillis(),93,java.time.ZoneId.systemDefault()),
+            edited.getNextScheduleTimeMillis());
+        AutoSchedule.reconcile(ui.app);
+        AutoSchedule.afterRun(ui.app,T-1);
+        assertEquals(edited.getGeneration(),w.getWorkInfoById(initial.getId()).get().getGeneration());
+        AutoSchedule.afterRun(ui.app,T);
+        assertTrue(w.getWorkInfoById(initial.getId()).get().getGeneration()>edited.getGeneration());
+        assertEquals(1,w.getWorkInfosForUniqueWork(ArchiveWorker.NAME).get().size());
+        assertEquals(T,p.getLong("auto",0));assertEquals(3,ArchiveWorker.effective(p));
+        assertEquals(T+5000,p.getLong(PhoneWindow.AUTO_END,0));
+        ArchiveWorker.set(ui.app,false,0);AutoSchedule.afterRun(ui.app,T);
+        assertEquals(WorkInfo.State.CANCELLED,w.getWorkInfoById(initial.getId()).get().getState());
+    }
 }

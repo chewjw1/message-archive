@@ -187,4 +187,26 @@ public class History313Test {
         assertEquals(Arrays.asList("3","1"),h.matches(Arrays.asList("4","3","1"),who,2011));
         assertTrue(h.matches(Arrays.asList("3","2","1"),who,2012).isEmpty());
     }
+    @Test public void directionPreservesGroupYearAndUnclassifiedRows()throws Exception{
+        mail("1","MMS",RECENT,"",A+", "+B,"Alex","Received · Group");
+        mail("2","RCS",RECENT+10000,"",B+", "+A,"Alex","Sent · Group");
+        mail("3","MMS",RECENT+20000,"",A,"Alex","Unknown");
+        mail("4","MMS",OLD,"",A,"Alex","Received");
+        publish(true);
+        var received=History.Direction.RECEIVED;var sent=History.Direction.SENT;
+        assertEquals(4,h.unknown("",0));assertEquals(2,h.unknown("",0,received));
+        assertEquals(1,h.unknown("",2026,sent));assertEquals(1,h.unknown("",2026,received));
+        assertEquals(List.of("1"),h.pending("",2026,Long.MAX_VALUE,50,received));
+        assertEquals(List.of("2"),h.pending("",0,Long.MAX_VALUE,50,sent));
+        h.db.execSQL("INSERT INTO parts SELECT id,2,1,0 FROM routes");
+        assertEquals(4,h.mediaRows("",0,History.PHOTO).length);
+        assertEquals(0,h.mediaRows(who,2026,History.PHOTO,received).length);
+        String group="g/"+A+","+B;
+        assertEquals(2,h.mediaRows(group,2026,History.PHOTO).length);
+        long[] order=h.mediaRows(group,2026,History.PHOTO,received);
+        assertEquals(1,order.length);
+        assertEquals("1",h.mediaPage(group,2026,History.PHOTO,order,0,18,received).get(0).id);
+        assertThrows(IllegalStateException.class,()->h.mediaPage(group,2026,History.PHOTO,order,0,18,sent));
+        assertEquals(1,h.mediaRows(group,2026,History.PHOTO,sent).length);
+    }
 }

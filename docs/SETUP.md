@@ -17,7 +17,7 @@
    **New archive** — Start with an empty mailbox or any amount of existing mail. You can [create the labels in Gmail](https://support.google.com/mail/answer/118708) or use the confirmation in the app after connecting. You only need labels for selected sources.
 
 3. Verify that you can create a dedicated [Google app password](https://support.google.com/accounts/answer/185833?hl=en). This requires 2-Step Verification. Some accounts cannot use app passwords. This build has no alternative login. Never enter your usual Google password.
-4. Open the [signed RC3 APK](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-rc03/SMS-Archive-4.0.0-rc03.apk). If you downloaded the APK ZIP, extract it first. For a matching public installation, RC1 or RC2, select **Update**. Stop if Android asks you to uninstall. Installations with a different application ID or certificate are separate. You can also [build from source](TESTING.md).
+4. Open the [signed RC4 APK](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-rc04/SMS-Archive-4.0.0-rc04.apk). If you downloaded the APK ZIP, extract it first. For a matching public installation through RC3, select **Update**. Stop if Android asks you to uninstall. Installations with a different application ID or certificate are separate. You can also [build from source](TESTING.md).
 
 ## Choose what leaves the phone
 
@@ -60,7 +60,9 @@ After an incomplete backup, tap **Check for new items** to check your selected d
 
 Choose **Browse → Scan Gmail** to build a searchable list. The scan is optional for backup. Tap a conversation to read it, or use the search bar to find a name, number or message. Tap **All years** to pick a year. **Search Gmail** looks beyond cached text.
 
-The photo icon beside **Conversations** opens media. The circular arrows refresh your index. Press and hold an icon to see its label. **Backup → Details → By year** shows dated archive evidence.
+Tap the photo icon beside **Conversations**, then **Received** to see what people sent you. Choose **Sent** for your own messages. **All** includes older mail with unknown direction. The choice stays active as you change media types. You can also filter within a chat.
+
+The circular arrows refresh your index. Press and hold an icon to see its label. **Backup → Details → By year** shows dated archive evidence.
 
 Open **Browse** on Wi-Fi to let the app check previously split group replies. Your saved number carries over. The check uses existing comparison data and requests missing Gmail headers. There’s no need to upload again. You can manage your own numbers under **Settings → Names and numbers**. Missing or conflicting participants may leave messages separate.
 
@@ -73,7 +75,9 @@ Open **Browse** on Wi-Fi to let the app check previously split group replies. Yo
 
 ## Schedule, recover and disconnect
 
-- After a successful check, use **Settings → Automatic backups → Frequency**. Pick hourly, daily or weekly and select **Enable automatic backups**. The default interval is daily. Look for **Next attempt** and **Last run**. Android chooses the actual time. Check **Recent activity** for an eight-hour summary and the latest 12 recorded attempts. A quiet period can mean Android deferred work. Compare with Gmail before relying on the counts. Each scheduled pass handles up to 100 items.
+- After a successful check, open **Settings → Automatic backups**. Choose **Daily**, set **Start time** (initially 2 a.m. local time), then select **Enable automatic backups**. If Daily is already on, open the updated app once to apply the new time. Leave it enabled to keep your original start date.
+- Automatic backups cover new items since you enabled them, subject to your filters. Android can delay the start. The phone needs an unmetered connection and enough battery. Daily batches can include up to 1,000 items. Slow uploads can finish in smaller batches. Additional batches run automatically unless something needs attention.
+- Hourly handles up to 100 items per run. Weekly continues in batches of up to 100. Check **Next attempt** and **Last run** or open **Recent activity** for the latest 12 attempts and an eight-hour summary.
 - **Settings → Offline access & photos** offers **Automatic**, **Unmetered only** and **Tap to load**. Optional preparation while charging on unmetered Wi-Fi starts off. Videos use network data when streamed.
 - For a stopped run, check connectivity and **Details** first. Resume the saved queue. If the app reports uncertain mail, let it check for the existing copy. Stop if uncertainty persists. A second writer or deleting the index can cause duplicates.
 - Under **Settings → Data & privacy → Backup index**, export with a separate password of at least 12 characters. Store the password separately. Restore only into an empty destination for the same Gmail account before the first full scan. Recheck Gmail afterward. This file excludes message bodies, media, passwords, coverage data, filter settings and approval to upload. It cannot migrate an active queue.

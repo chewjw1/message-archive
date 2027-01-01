@@ -22,6 +22,7 @@ import static sms.backup.plus.service.History.*;
 public class HistoryActivity extends LocalScreen {
     private String email,login,person,mode,name,term="";
     private int year,selected=PHOTO,chartYear;
+    private Direction direction=Direction.ALL;
     // A stalled IMAP read must never hold up a local frame.
     final ExecutorService frames=Executors.newSingleThreadExecutor();
     final ExecutorService primary=Executors.newSingleThreadExecutor();
@@ -92,12 +93,24 @@ public class HistoryActivity extends LocalScreen {
         if(person==null||name==null||!("stats".equals(mode)||"search".equals(mode)||"media".equals(mode))){
             finish();return;
         }
+        if(state!=null&&mode.equals("media")){
+            for(Direction d:Direction.values())if(d.name().equals(state.getString("media.direction")))direction=d;
+            int type=state.getInt("media.type",PHOTO);
+            if(type==PHOTO||type==VIDEO||type==AUDIO||type==TEXT||type==FILE)selected=type;
+        }
         protectMessages(mode.equals("media"));
         if(mode.equals("search")&&person.isEmpty()){
             BrowseSearch query=BrowseSearch.take(getIntent().getStringExtra("searchTicket"),GroupWorker.session(prefs),year);
             if(query!=null){term=query.text;local=query.local;submitted=true;}
         }
         prefs.registerOnSharedPreferenceChangeListener(change);
+    }
+    @Override protected void onSaveInstanceState(Bundle state){
+        super.onSaveInstanceState(state);
+        if("media".equals(mode)){
+            state.putString("media.direction",direction.name());
+            state.putInt("media.type",selected);
+        }
     }
     @Override protected void onResume(){
         super.onResume();if(isFinishing()||!same())return;
@@ -387,17 +400,29 @@ public class HistoryActivity extends LocalScreen {
         ui.pad(label,0,5,0,0);label.setMaxLines(3);label.setEllipsize(android.text.TextUtils.TruncateAt.END);
         return label;
     }
+    private void select(LinearLayout controls,Direction side,int bit){
+        if(direction==side&&selected==bit)return;
+        direction=side;selected=bit;anchor=-1;inset=0;manualPreviews=false;attempted=false;
+        controls.removeAllViews();filters(controls);
+    }
     private void filters(LinearLayout controls){
+        LinearLayout row=ui.box(controls,true);
+        row.setBackground(ArchiveUi.fill(ui.surface,px(16)));ui.pad(row,3,3,3,3);
+        for(Direction side:Direction.values()){
+            boolean active=direction==side;
+            Button b=ui.button(row,side.label,active,()->select(controls,side,selected));
+            ui.weight(b);b.setSelected(active);b.setTextSize(14);b.setMinHeight(px(48));b.setMinimumHeight(px(48));
+            ui.pad(b,2,5,2,5);
+            if(!active){b.setBackground(ui.touch(Color.TRANSPARENT,13));b.setTextColor(ui.soft);}
+        }
+        ui.space(controls,8);
         HorizontalScrollView bar=new HorizontalScrollView(this);bar.setHorizontalScrollBarEnabled(false);
         controls.addView(bar);LinearLayout options=ui.box(null,true);bar.addView(options);
         String[] labels={"Photos","Videos","Text only","Audio","Files"};
         int[] bits={PHOTO,VIDEO,TEXT,AUDIO,FILE};
         for(int i=0;i<bits.length;i++){
-            int bit=bits[i];Button b=ui.button(options,labels[i],selected==bit,()->{
-                if(selected==bit)return;
-                selected=bit;anchor=-1;inset=0;manualPreviews=false;attempted=false;
-                controls.removeAllViews();filters(controls);
-            });
+            int bit=bits[i];Button b=ui.button(options,labels[i],selected==bit,()->select(controls,direction,bit));
+            b.setSelected(selected==bit);
             b.setTextSize(14);b.setMinWidth(px(49));b.setMinimumWidth(px(49));b.setLayoutParams(new LinearLayout.LayoutParams(-2,px(48)));ui.pad(b,9,3,9,3);
             if(bit==selected)bar.post(()->bar.scrollTo(Math.max(0,b.getLeft()-px(60)),0));
             options.addView(new Space(this),new LinearLayout.LayoutParams(px(4),px(1)));
@@ -436,28 +461,29 @@ public class HistoryActivity extends LocalScreen {
     }
     private void showFiles(boolean force){
         final int bit=selected;
+        final Direction side=direction;
         final long previous=anchor;
         final int top=inset;
         ready();
         start(id->{
-            int missing=h.unknown(person,year);
-            long[] order=h.mediaRows(person,year,bit);
+            int missing=h.unknown(person,year,side);
+            long[] order=h.mediaRows(person,year,bit,side);
             int where=0;
             if(previous!=-1)for(int i=0;i<order.length;i++)if(order[i]==previous){where=i;break;}
             int first=where/MediaFeed.PAGE,position=where;
-            List<Threads.Item> rows=h.mediaPage(person,year,bit,order,first*MediaFeed.PAGE,MediaFeed.PAGE);
+            List<Threads.Item> rows=h.mediaPage(person,year,bit,order,first*MediaFeed.PAGE,MediaFeed.PAGE,side);
             post(id,()->{
                 boolean check=missing>0&&(force||(!attempted&&autoMedia()));
                 ready();
                 boolean pictures=bit==PHOTO||bit==VIDEO;
                 grid=new GridLayoutManager(this,pictures?(ui.largeText()?2:3):1);
                 gallery.setLayoutManager(grid);
-                feed=new MediaFeed(this,id,h,person,year,email,bit,order,first,rows,manualPreviews);
+                feed=new MediaFeed(this,id,h,person,year,email,bit,side,order,first,rows,manualPreviews);
                 gallery.setAdapter(feed);
                 if(order.length>0)grid.scrollToPositionWithOffset(position,previous==order[position]?top:0);
                 if(check){
                     attempted=true;feedback.setVisibility(View.VISIBLE);feedback.setText(sms.backup.plus.R.string.media_checking);
-                    new MediaCheck(id,force,order.length==0).next();
+                    new MediaCheck(id,force,order.length==0,bit,side).next();
                 }else if(missing>0){
                     action(content,"Check media types",true,()->{remember();showFiles(true);});
                 }
@@ -477,17 +503,20 @@ public class HistoryActivity extends LocalScreen {
     // remains available while Gmail returns metadata. No body or video fetch.
     private final class MediaCheck {
         final int id;
-        final boolean force;
-        boolean empty;
+        final boolean force,empty;
+        final int bit;
+        final Direction side;
         long before=Long.MAX_VALUE;
         HistoryMail mail;
-        MediaCheck(int token,boolean force,boolean empty){id=token;this.force=force;this.empty=empty;}
+        MediaCheck(int token,boolean force,boolean empty,int bit,Direction side){
+            id=token;this.force=force;this.empty=empty;this.bit=bit;this.side=side;
+        }
         void next(){
             if(!alive(id))return;
             loader.execute(()->{
                 try{
                     guard(id);
-                    List<String> ids=h.pending(person,year,before,HistoryMail.BATCH);
+                    List<String> ids=h.pending(person,year,before,HistoryMail.BATCH,side);
                     if(ids.isEmpty()||(!force&&!autoMedia())){finishCheck();return;}
                     before=h.row(ids.get(ids.size()-1));
                     checks.execute(()->{
@@ -506,7 +535,7 @@ public class HistoryActivity extends LocalScreen {
                 guard(id);h.save(facts);guard(id);
                 if(!facts.isEmpty())post(id,()->setResult(RESULT_OK));
                 // Display the first available batch promptly in a new gallery.
-                if(empty&&facts.values().stream().anyMatch(info->(info.bits&selected)!=0)){
+                if(empty&&facts.values().stream().anyMatch(info->(info.bits&bit)!=0)){
                     post(id,()->{attempted=false;showFiles(force);});return;
                 }
                 next();

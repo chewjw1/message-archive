@@ -74,7 +74,7 @@ public final class ArchiveWorker extends Worker {
             switch(p.getString(STATE,"")){
                 case "retry":text="Android will retry automatically.\n"+text;break;
                 case "busy":text="Waiting for the next check.";break;
-                case "more":text=(AutoSchedule.hours(p)==AutoSchedule.HOURLY?"100 confirmed. More items may remain for the next run.":"100 confirmed. The next batch is queued.")+"\n"+text;break;
+                case "more":text=(AutoSchedule.hours(p)==AutoSchedule.HOURLY?"More items may remain for the next run.":"The next batch is queued.")+"\n"+text;break;
                 case "held":text="Some items were left out. The next check will look again.\n"+text;break;
                 case "error":text="The last check failed. Check your connection and Gmail settings.\n"+text;break;
             }
@@ -123,6 +123,12 @@ public final class ArchiveWorker extends Worker {
         long from=p.getLong("auto",0);
         int mask=effective(p);
         if(mask==0||isStopped())return Result.success();
+        Result result=attempt(c,p,from,mask);
+        if(!isStopped()&&!Result.retry().equals(result))AutoSchedule.afterRun(c,from);
+        return result;
+    }
+    private Result attempt(Context c,SharedPreferences p,long from,int mask){
+        long deadline=android.os.SystemClock.elapsedRealtime()+7*60000L;
         boolean longer=AutoSchedule.hours(p)!=AutoSchedule.HOURLY;
         if(Backfill.exists(p)){
             boolean running=p.getBoolean(Backfill.RUN,false);
@@ -146,7 +152,8 @@ public final class ArchiveWorker extends Worker {
             Engine.stop=false;
             Engine engine=new Engine(c,Engine.AUTO,this::isStopped,s->{});
             if(engine.from!=from||engine.mask!=mask)return Result.success();
-            // Successful 100-item continuations and time waiting behind a
+            if(AutoSchedule.hours(p)==AutoSchedule.DAILY)engine.autoDeadline=deadline;
+            // Successful continuations and time waiting behind a
             // manual backup do not consume the connection retry budget.
             int failures=Math.min(getRunAttemptCount(),p.getInt(FAILURES,0));
             try{engine.sockets=sockets.forJob(c,getNetwork(),true);}

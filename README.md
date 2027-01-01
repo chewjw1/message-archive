@@ -10,11 +10,14 @@ Back up texts, supported photos and videos, and optional call history to Gmail. 
 
 ## Download for Android 9 or later
 
-**4.0.0-rc03 · Prerelease** · [**Download signed APK**](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-rc03/SMS-Archive-4.0.0-rc03.apk) · [APK in a ZIP](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-rc03/SMS-Archive-4.0.0-rc03.zip) · [Source ZIP](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-rc03/SMS-Archive-4.0.0-rc03-Source.zip) · [Release notes](https://github.com/chewjw1/message-archive/releases/tag/v4.0.0-rc03) · [SHA-256 checksums](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-rc03/SHA256SUMS.txt)
+**4.0.0-rc04 · Prerelease** · [**Download signed APK**](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-rc04/SMS-Archive-4.0.0-rc04.apk) · [APK in a ZIP](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-rc04/SMS-Archive-4.0.0-rc04.zip) · [Source ZIP](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-rc04/SMS-Archive-4.0.0-rc04-Source.zip) · [Release notes](https://github.com/chewjw1/message-archive/releases/tag/v4.0.0-rc04) · [SHA-256 checksums](https://github.com/chewjw1/message-archive/releases/download/v4.0.0-rc04/SHA256SUMS.txt)
 
-**Updating from the public beta, RC1 or RC2?** Open the signed APK and choose **Update**. Keep the app installed and its data intact. Stop if Android asks you to uninstall. If you already installed RC3, you have this build.
+**Updating from a public beta or RC1–RC3?** Open the signed APK and choose **Update**. Keep the app installed and its data intact. Stop if Android asks you to uninstall. If you already installed RC4, you have this build.
 
-**New in RC3** — Open **Browse** on Wi-Fi to recheck split group replies. SMS Archive uses saved matches and checks missing recipient details in Gmail. It can regroup older messages without uploading them again. Replies can stay separate if the archive lacks reliable participant information.
+**New in RC4**
+
+- **See what people sent you.** In **Browse**, tap the photo icon, then **Received**. Switch between photos, videos and other types without losing your selection. The same filter works inside a conversation.
+- **Back up overnight.** Under **Settings → Automatic backups**, choose **Daily** and a local **Start time**. The default is 2 a.m. Daily backups handle up to 1,000 items per batch and automatically continue on busy days.
 
 The app connects directly to Gmail. There are no ads or analytics. A dedicated Google app password gives broad mailbox access, and the scan can read headers of unrelated mail. Backups are readable in Gmail. Try a spare phone and a dedicated test account first.
 
@@ -39,7 +42,7 @@ Starting with an empty Gmail account? You can [create missing labels](docs/SETUP
 - **Back up** SMS, MMS, supported attachments and optional call history. Backup checks Gmail for existing copies before you approve a batch. You can try up to ten items first.
 - **Browse → Scan Gmail** builds a searchable conversation list. This separate scan is optional for backup. Search by person, message or year. The icons beside **Conversations** open media or refresh the list.
 - **Check the result.** Tap the unconfirmed count to see which items were skipped or still need a Gmail check, why and what to do next. The app checks for an existing copy before retrying an uncertain upload.
-- **Schedule backups** under **Settings → Automatic backups**. See the last result and next eligible attempt. Android controls the exact timing.
+- **Schedule backups** under **Settings → Automatic backups**. See the last result and next eligible attempt. Android can delay a run until you have an unmetered connection and enough battery.
 
 RCS coverage varies by phone and messaging app. A conversation may appear as MMS or be absent. This build does not import WhatsApp, LINE or textPlus. Recovery checks are read-only. The app cannot write messages back to your phone.
 
@@ -55,7 +58,7 @@ You can [buy me a coffee on Ko-fi](https://ko-fi.com/chewjw) here or in **Settin
 
 ## Build from source
 
-Use the [RC3 source](https://github.com/chewjw1/message-archive/tree/v4.0.0-rc03) with JDK 17 and Android SDK 35. No signing secrets are required for a local debug build.
+Use the [RC4 source](https://github.com/chewjw1/message-archive/tree/v4.0.0-rc04) with JDK 17 and Android SDK 35. No signing secrets are required for a local debug build.
 
 ```sh
 ./gradlew :app:assembleDebug

@@ -11,7 +11,7 @@ final class AutoRuns {
     static final int LIMIT=12;
     enum Outcome {
         START("Running"),OK("Complete"),RETRY("Retry queued"),STOP("Interrupted"),
-        MORE("Batch limit reached"),CHECK("Some items skipped"),FAIL("Failed"),
+        MORE("Batch saved"),CHECK("Some items skipped"),FAIL("Failed"),
         WAIT("Skipped · busy"),PAUSE("Skipped · paused");
         final String label;
         Outcome(String label){this.label=label;}

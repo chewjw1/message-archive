@@ -58,4 +58,25 @@ public class Scheduled319Test {
         Engine stopped=engine();f.p.edit().putInt("autoMask",0).commit();
         assertThrows(Match.Stop.class,()->run(stopped));assertEquals(8,pipe.appends.get());
     }
+    @Test public void dailyBacklogDrainsInThousandItemBatchesWithoutDuplicateUploads()throws Exception{
+        f.p.edit().putInt(AutoSchedule.HOURS,24).commit();f.sms.count=1007;
+        for(int count:new int[]{1000,7,0}){
+            Engine e=engine();run(e);
+            assertEquals(count,e.written);assertEquals(count,e.autoSubmitted);
+            assertEquals(count==1000,e.reachedLimit());assertFalse(e.needsReview);
+            var result=ArchiveWorker.finish(f.p,e.from,e.mask,0,true,false,e.needsReview,e.reachedLimit());
+            assertEquals(count==1000?androidx.work.ListenableWorker.Result.retry():
+                androidx.work.ListenableWorker.Result.success(),result);
+            assertEquals(count!=1000,f.p.contains(ArchiveWorker.LAST_SUCCESS));
+        }
+        assertEquals(1007,pipe.appends.get());assertEquals(1007,pipe.slots.size());
+        try(Index i=new Index(f.ctx,EMAIL)){assertEquals(0,i.unknown());}
+    }
+    @Test public void slowDailyWorkerVerifiesOutstandingWritesThenResumes()throws Exception{
+        f.p.edit().putInt(AutoSchedule.HOURS,24).commit();
+        Engine first=engine();first.autoDeadline=0;run(first);
+        assertTrue(first.reachedLimit());assertEquals(1,first.written);assertFalse(first.needsReview);
+        Engine next=engine();run(next);assertEquals(130,next.written);assertFalse(next.reachedLimit());
+        assertEquals(131,pipe.appends.get());assertEquals(131,pipe.slots.size());
+    }
 }

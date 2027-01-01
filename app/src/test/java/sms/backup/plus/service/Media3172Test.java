@@ -131,4 +131,30 @@ public class Media3172Test {
             assertEquals(1,a.opens);assertEquals(0,a.reads);
         }
     }
+    @Test public void receivedAndSentStayScopedWhenPagingSwitchingTypesAndResuming()throws Exception{
+        seed(160,true);
+        try(Catalog c=new Catalog(f.ui.app,EMAIL);History h=new History(c)){
+            h.prepare(n->{});h.db.execSQL("UPDATE routes SET dir=1 WHERE r%2=0");
+        }
+        for(String scope:new String[]{key,""}){
+            try(var ctrl=Robolectric.buildActivity(Screen.class,intent(Screen.class).putExtra("key",scope)).setup()){
+                Screen a=ctrl.get();settle(a);
+                int total=scope.isEmpty()?162:160;
+                assertTrue(f.ui.find(a,"All").isSelected());assertEquals(total,a.gallery.getAdapter().getItemCount());
+                f.ui.click(a,"Received");settle(a);
+                assertTrue(f.ui.find(a,"Received").isSelected());assertEquals(total/2,a.gallery.getAdapter().getItemCount());
+                if(scope.isEmpty())f.ui.ui.capture(a,"media-received");
+                a.gallery.scrollToPosition(65);settle(a);
+                MediaFeed.Tile tile=(MediaFeed.Tile)a.gallery.findViewHolderForAdapterPosition(65);
+                assertNotNull(tile);assertEquals(1,tile.getItemId()%2);
+                f.ui.click(a,"Videos");settle(a);assertEquals(16,a.gallery.getAdapter().getItemCount());
+                ctrl.pause().resume();settle(a);assertTrue(f.ui.find(a,"Received").isSelected());
+                f.ui.click(a,"Sent");settle(a);assertEquals(16,a.gallery.getAdapter().getItemCount());
+                f.ui.click(a,"Photos");settle(a);assertTrue(f.ui.find(a,"Sent").isSelected());
+                for(long r:((MediaFeed)a.gallery.getAdapter()).order)assertEquals(0,r%2);
+                f.ui.click(a,"All");settle(a);assertEquals(total,a.gallery.getAdapter().getItemCount());
+                assertEquals(0,a.reads);
+            }
+        }
+    }
 }

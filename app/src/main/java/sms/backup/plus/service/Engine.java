@@ -33,6 +33,9 @@ final class Engine {
     final Mailbox.Progress notify;
     long nextRefresh,lastNote;
     int written,mediaCandidates,autoSubmitted;
+    final int autoLimit;
+    long autoDeadline=Long.MAX_VALUE;
+    private boolean yielded;
     private UploadPool scheduled;
     private final String session;
     long uncertain,historical,reused;
@@ -53,6 +56,7 @@ final class Engine {
         filter=new MessageFilter(c);
         prefs=Vault.prefs(c);session=GroupWorker.session(prefs);
         email=check||local?"":prefs.getString("account","");
+        autoLimit=AutoSchedule.hours(prefs)==AutoSchedule.DAILY?AutoSchedule.DAILY_BATCH:AutoSchedule.OTHER_BATCH;
         mask=automatic?ArchiveWorker.effective(prefs):prefs.getInt("mask",7);
         from=prefs.getLong(automatic?"auto":"from",Match.FIRST);
         until=check||preview||local?System.currentTimeMillis():automatic?System.currentTimeMillis()-60000:prefs.getLong("until",0);
@@ -240,7 +244,15 @@ final class Engine {
         if(prefs.contains("missingCheckpoint"))prefs.edit().remove("missingCheckpoint").apply();
         nextRefresh=SystemClock.elapsedRealtime()+60000;
     }
-    boolean reachedLimit(){return (PILOT.equals(mode)&&written>=10)||(automatic&&Math.max(written,autoSubmitted)>=100);}
+    boolean reachedLimit(){
+        return (PILOT.equals(mode)&&written>=10)||(automatic&&(yielded||Math.max(written,autoSubmitted)>=autoLimit));
+    }
+    private boolean canInspect(){
+        // Stop submitting early enough to drain and verify outstanding writes.
+        // The phone window stays put until a later pass checks every source.
+        if(automatic&&(autoSubmitted>0||written>0)&&SystemClock.elapsedRealtime()>=autoDeadline)yielded=true;
+        return !reachedLimit();
+    }
     void inspect(DataType t,Device phone,Index idx,Mailbox box)throws Exception{
         int matched=0,held=0,added=0,processed=0,excluded=0,hints=0;
         String label=names[t.ordinal()];
@@ -252,7 +264,7 @@ final class Engine {
         try(Cursor c=phone.rows(t,start,end)){
             int all=c.getCount(); long started=SystemClock.elapsedRealtime();
             int date=c.getColumnIndexOrThrow("date");
-            while(!reachedLimit()&&c.moveToNext()){
+            while(canInspect()&&c.moveToNext()){
                 active();
                 if(preview&&processed%PreviewBatch.SIZE==0)batch.fill(c,date,t);
                 processed++;

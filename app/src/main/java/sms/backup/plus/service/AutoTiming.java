@@ -77,6 +77,8 @@ final class AutoTiming {
         long when=work.getNextScheduleTimeMillis();
         if(when<=0||when==Long.MAX_VALUE)return "Time unavailable";
         if(when<=now)return "Due since "+stamp(when)+" · waiting for Android";
+        if(work.getRunAttemptCount()>0&&"more".equals(prefs.getString(ArchiveWorker.STATE,"")))
+            return "Continue from "+stamp(when);
         return (work.getRunAttemptCount()>0?"Retry from ":"From ")+stamp(when);
     }
     static String last(SharedPreferences prefs){
